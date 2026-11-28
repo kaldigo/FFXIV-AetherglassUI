@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Library/AetherglassUI.csproj" />
+    <Reference Update="Dalamud.Bindings.ImGui;HexaGen.Runtime" Private="true" />
+  </ItemGroup>
+</Project>

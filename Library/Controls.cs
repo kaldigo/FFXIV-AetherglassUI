@@ -22,13 +22,13 @@ public static class Controls
         Row(id,label,detail,draw,FieldLayout.Flexible,true,true);
     }
 
-    internal static void Row(string id,string label,string detail,Action draw,FieldLayout layout,bool first,bool last)
+    public static void Row(string id,string label,string detail,Action draw,FieldLayout layout,bool first=true,bool last=true)
     {
         float scale=ImGui.GetTextLineHeight()/16f;
         float width=ImGui.GetContentRegionAvail().X;
         var start=ImGui.GetCursorScreenPos();
-        bool stacked=width<=312*scale && layout is not (FieldLayout.Switch or FieldLayout.Color);
-        float fieldWidth=layout switch {FieldLayout.Number=>94*scale,FieldLayout.Switch=>40*scale,FieldLayout.Color=>116*scale,_=>Math.Min(200*scale,width*.45f)};
+        bool stacked=width<=312*scale && layout is not (FieldLayout.Switch or FieldLayout.StateSwitch or FieldLayout.Color);
+        float fieldWidth=layout switch {FieldLayout.Number=>94*scale,FieldLayout.Switch=>40*scale,FieldLayout.StateSwitch=>76*scale,FieldLayout.Color=>116*scale,_=>Math.Min(200*scale,width*.45f)};
         float pad=14*scale;
         float contentWidth=Math.Max(1,width-2*pad);
         var dl=ImGui.GetWindowDrawList();
@@ -41,7 +41,7 @@ public static class Controls
             float labelHeight=ImGui.CalcTextSize(label,false,labelWidth).Y;
             float detailHeight=detail.Length==0?0:ImGui.CalcTextSize(detail,false,labelWidth).Y+2*scale;
             float textHeight=labelHeight+detailHeight;
-            float controlHeight=layout==FieldLayout.Switch?23*scale:ImGui.GetFrameHeight();
+            float controlHeight=layout is FieldLayout.Switch or FieldLayout.StateSwitch?23*scale:ImGui.GetFrameHeight();
             float innerHeight=Math.Max(textHeight,controlHeight);
             var labelPos=start+new Vector2(pad,10*scale+(stacked?0:(innerHeight-textHeight)/2));
             ImGui.SetCursorScreenPos(labelPos);
@@ -99,6 +99,19 @@ public static class Controls
         try { if (ImGui.Button("###"+id,new Vector2(h*40/23,h))) value = !value; }
         finally { ImGui.PopStyleColor(); ImGui.PopStyleVar(); }
         ImGui.GetWindowDrawList().AddCircleFilled(p+new Vector2(value?h*(40f/23-.5f):h*.5f,h*.5f),h*.38f,0xfff4f5f5);
+        return value;
+    }
+
+    public static bool StateSwitch(string id,bool value)
+    {
+        float scale=WorkspaceControls.Scale;var p=ImGui.GetCursorScreenPos();
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding,12*scale);
+        ImGui.PushStyleColor(ImGuiCol.Button,value?new Vector4(.13f,.56f,.54f,1):new Vector4(.24f,.25f,.29f,1));
+        try{if(ImGui.Button("###"+id,new Vector2(76,23)*scale))value=!value;}
+        finally{ImGui.PopStyleColor();ImGui.PopStyleVar();}
+        var dl=ImGui.GetWindowDrawList();
+        dl.AddCircleFilled(p+new Vector2(value?64:12,11.5f)*scale,8*scale,0xfff4f5f5);
+        dl.AddText(p+new Vector2(value?10:29,3)*scale,0xfff4f5f5,value?"ON":"OFF");
         return value;
     }
 

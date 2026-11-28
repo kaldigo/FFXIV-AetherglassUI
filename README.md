@@ -17,3 +17,10 @@ Set `DALAMUD_HOME` or the MSBuild property `DalamudLibPath` to override the defa
 Reference `Library/AetherglassUI.csproj` from the plugin project and include the resulting `AetherglassUI.dll` in the plugin release. Rebuild consumers against the updated library source to pick up changes to shared rendering. Release builds can pin the shared checkout to a commit.
 
 Use the `AetherglassUI` namespace. Keep a `WindowShell` and one `SettingsPage` per workspace on the window instance. Give each row a stable ID and bind it to the plugin’s existing settings and handlers. Row search filters applicable controls across collapsed groups and restores the browsing state when cleared.
+
+For labelled navigation with child pages, use the opt-in `NavigationShell`.
+`PageControls` supplies headings, wrapping context fields, scope information,
+sections, status badges, segmented choices and shared change bars.
+`SplitWorkspace`, `Editors.ResponsiveTable` and `SlotGrid` support constrained
+editor/preview layouts. Existing `WindowShell` consumers retain their icon rail.
+See [navigation and layout](Navigation-and-layout.md) for ownership and API usage.

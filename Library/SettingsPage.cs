@@ -2,7 +2,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 namespace AetherglassUI;
 
-public enum FieldLayout { Flexible, Number, Switch, Color, FullWidth }
+public enum FieldLayout { Flexible, Number, Switch, Color, FullWidth, StateSwitch }
 public sealed record Setting(string Id,string Label,Action Draw,string Keywords="",string Detail="",Func<bool>? Visible=null)
 {
     public Func<string?>? DisabledReason { get; init; }
@@ -31,6 +31,9 @@ public sealed class SettingsPage
     private float? restoreScroll;
     public void RestoreScroll(float position) => restoreScroll = position;
     private string? scrollTarget;
+    private string? revealSetting;
+    /// <summary>Reveal an exact stable row ID, opening its group/topic without changing its value.</summary>
+    public void RevealSetting(string id){revealSetting=id;query="";}
     public void ScrollToGroup(string id)=>scrollTarget=id;
     public void FocusSearch()=>focusSearch=true;
     public bool IsCollapsed(string id)=>collapsed.Contains(id);
@@ -123,6 +126,8 @@ public sealed class SettingsPage
                 if(visible)foreach(var group in groups)
                 {
                     if(group.Topics.Length==0 && group.Body==null)continue;
+                    var revealTopic=revealSetting==null?null:group.Topics.FirstOrDefault(t=>t.Rows.Any(r=>r.Id==revealSetting));
+                    if(revealTopic!=null){SetCollapsed(group.Id,false);selected[group.Id]=revealTopic.Name;}
                     var current=selected.GetValueOrDefault(group.Id,group.DefaultTopic??group.Topics.FirstOrDefault()?.Name??"");
                     if(group.Topics.Length>0&&!group.Topics.Any(t=>t.Name==current))current=group.Topics[0].Name;
                     bool Matches(Topic t,Setting r)=>(r.Visible?.Invoke()??true)&&words.All(w=>
@@ -149,6 +154,8 @@ public sealed class SettingsPage
                             for(int i=0;i<rows.Length;i++)
                             {
                                 var (topic,r)=rows[i];
+                                bool revealing=r.Id==revealSetting;
+                                if(revealing)revealSetting=null;
                                 bool first=i==0 || (inlineTopics && rows[i-1].Name!=topic);
                                 bool last=i==rows.Length-1 || (inlineTopics && rows[i+1].Name!=topic);
                                 if(inlineTopics && first && group.Topics.Length>1){
@@ -162,13 +169,14 @@ public sealed class SettingsPage
                                     {
                                         ImGui.PushID(r.Id);
                                         ImGui.BeginDisabled(!string.IsNullOrEmpty(reason));
-                                        try { r.Draw(); } finally { ImGui.EndDisabled(); ImGui.PopID(); }
+                                        try { if(revealing)ImGui.SetKeyboardFocusHere();r.Draw();if(revealing)ImGui.SetScrollHereY(.2f); } finally { ImGui.EndDisabled(); ImGui.PopID(); }
                                         continue;
                                     }
                                     Controls.Row(r.Id,r.Label,detail,()=>{
                                     ImGui.BeginDisabled(!string.IsNullOrEmpty(reason));
-                                    try{r.Draw();}finally{ImGui.EndDisabled();}
+                                    try{if(revealing)ImGui.SetKeyboardFocusHere();r.Draw();}finally{ImGui.EndDisabled();}
                                 },r.Layout,first,last);
+                                    if(revealing)ImGui.SetScrollHereY(.2f);
                                     if(r.ExpandedContent!=null){
                                         ImGui.PushID(r.Id);ImGui.BeginDisabled(!string.IsNullOrEmpty(reason));
                                         try{r.ExpandedContent();}finally{ImGui.EndDisabled();ImGui.PopID();}

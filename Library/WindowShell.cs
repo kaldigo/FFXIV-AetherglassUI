@@ -44,10 +44,15 @@ public sealed class WindowShell
     }
 
     public bool EdgeToEdgeBody { get; set; }
+    public Action? HeaderContent { get; set; }
+    public float HeaderContentMinimumWidth { get; set; } = 720;
     public bool ShowIconRail { get; set; } = true;
     public bool ShowPageHeading { get; set; } = true;
     public Action? Close {get;set;}
     public Action? Dock {get;set;}
+    /// <summary>Logical height reserved for Dock. Callers can measure wrapping controls before drawing.</summary>
+    public float DockHeight { get; set; } = 42;
+    public float DockVerticalPadding { get; set; } = 5;
     private readonly List<Destination> subpages = [];
     private string? selected;
 
@@ -86,7 +91,7 @@ public sealed class WindowShell
         var size=ImGui.GetWindowSize();
         var dl=ImGui.GetWindowDrawList();
         float header=50*scale, railWidth=ShowIconRail?49*scale:0, foot=footer==null?0:34*scale;
-        float dock=Dock==null?0:42*scale;
+        float dock=Dock==null?0:Math.Max(0,DockHeight)*scale;
         float bodyHeight=Math.Max(1,size.Y-header-foot-dock);
         float radius = 9 * scale;
         dl.PushClipRect(p, p + size, false);
@@ -111,8 +116,18 @@ public sealed class WindowShell
         {
             mark(p+new Vector2(15,10)*scale,26*scale);
             var text=p+new Vector2(51,14)*scale;
+            dl.PushClipRect(text,new Vector2(p.X+Math.Max(51*scale,size.X-52*scale),p.Y+header),true);
             dl.AddText(text,0xffeeebe8,title);
-            dl.AddText(text+new Vector2(ImGui.CalcTextSize(title).X+12*scale,0),0xffb9ada6,context);
+            bool headerControls=HeaderContent!=null&&size.X>=HeaderContentMinimumWidth*scale;
+            if(!headerControls)dl.AddText(text+new Vector2(ImGui.CalcTextSize(title).X+12*scale,0),0xffb9ada6,context);
+            dl.PopClipRect();
+            if(headerControls)
+            {
+                float left=51*scale+ImGui.CalcTextSize(title).X+24*scale;
+                ImGui.SetCursorScreenPos(p+new Vector2(left,7*scale));
+                bool shown=ImGui.BeginChild("header-controls",new Vector2(Math.Max(1,size.X-left-55*scale),header-10*scale),false,ImGuiWindowFlags.NoScrollbar|ImGuiWindowFlags.NoScrollWithMouse);
+                try{if(shown)HeaderContent!();}finally{ImGui.EndChild();}
+            }
             if(Close!=null)
             {
                 ImGui.SetCursorScreenPos(p+new Vector2(size.X-42*scale,10*scale));
@@ -178,8 +193,10 @@ public sealed class WindowShell
                 dl.AddRectFilled(origin,origin+new Vector2(size.X,dock),0x80170f0c,radius,footer==null?ImDrawFlags.RoundCornersBottom:ImDrawFlags.RoundCornersNone);
                 dl.PopClipRect();
                 dl.AddLine(origin,origin+new Vector2(size.X,0),0x21e8d3c9);
-                ImGui.SetCursorScreenPos(origin+new Vector2(14,5)*scale);
-                Dock();
+                float dockPadding=Math.Max(0,DockVerticalPadding)*scale;
+                ImGui.SetCursorScreenPos(origin+new Vector2(14*scale,dockPadding));
+                bool dockVisible=ImGui.BeginChild("AetherglassUI dock",new Vector2(Math.Max(1,size.X-28*scale),Math.Max(1,dock-2*dockPadding)),false,ImGuiWindowFlags.NoScrollbar|ImGuiWindowFlags.NoScrollWithMouse);
+                try { if(dockVisible)Dock(); } finally { ImGui.EndChild(); }
             }
             if(footer!=null)
             {

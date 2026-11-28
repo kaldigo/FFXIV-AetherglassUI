@@ -5,6 +5,32 @@ namespace AetherglassUI;
 
 public static class Editors
 {
+    /// <summary>Use the same stable record IDs in the table and its compact labelled records.</summary>
+    public static void ResponsiveTable(string id,IReadOnlyList<string> headings,IReadOnlyList<string> rowIds,
+        Action<int,int> cell,float minimumWidth=560)
+    {
+        if(ImGui.GetContentRegionAvail().X>=minimumWidth*WorkspaceControls.Scale)
+        {Table(id,headings,rowIds.Count,cell,row=>rowIds[row]);return;}
+        ImGui.PushID(id);
+        try
+        {
+            for(int row=0;row<rowIds.Count;row++)
+            {
+                ImGui.PushID(rowIds[row]);
+                try
+                {
+                    for(int col=0;col<headings.Count;col++)
+                    {
+                        ImGui.PushID(col);ImGui.TextDisabled(headings[col]);ImGui.SetNextItemWidth(-1);
+                        try{cell(row,col);}finally{ImGui.PopID();}
+                    }
+                    ImGui.Separator();
+                }
+                finally{ImGui.PopID();}
+            }
+        }
+        finally{ImGui.PopID();}
+    }
     public static void Table(string id,IReadOnlyList<string> headings,int rows,Action<int,int> cell)
         => Table(id,headings,rows,cell,null);
 
