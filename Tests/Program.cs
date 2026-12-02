@@ -55,4 +55,8 @@ Check(draft.Overridden&&draft.Value==80&&!draft.Dirty,"Discard did not restore t
 draft.Value=90;draft.LoadWithParent("White Mage",2,true,95,55);
 Check(draft.Stale&&draft.Value==90,"A concurrent revision replaced a dirty draft");
 Check(!draft.Apply((_,_,_,_)=>throw new Exception("Unexpected save")),"A stale draft was applied");
+
+Check(PresetFooter.Height(700)==44&&PresetFooter.Height(400)==78,"Preset footer did not reserve its wrapped controls");
+Check(Enum.GetValues<PageIcon>().Distinct().Count()==5,"Page icons are not distinct");
+
 Console.WriteLine($"Passed {checks} Aetherglass navigation, search, layout and draft regression checks.");

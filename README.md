@@ -24,3 +24,10 @@ sections, status badges, segmented choices and shared change bars.
 `SplitWorkspace`, `Editors.ResponsiveTable` and `SlotGrid` support constrained
 editor/preview layouts. Existing `WindowShell` consumers retain their icon rail.
 See [navigation and layout](Navigation-and-layout.md) for ownership and API usage.
+
+`ChoiceControls` provides stable-ID selections, a responsive selection plus
+checkbox, wrapping checkbox groups, and paired color pickers. `PresetFooter`
+combines preset selection and staged Apply/Discard actions in `WindowShell.Dock`;
+reserve `PresetFooter.Height(logicalWidth)` to support narrow windows. `PageIcons`
+supplies distinct body, detail, physics, refit and integration icons. These controls
+use the existing Aetherglass styling and leave state ownership with the consumer.
