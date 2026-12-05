@@ -68,6 +68,7 @@ internal sealed class WardrobeFixture:IWardrobe
     public WardrobeFixture(Func<string,ImTextureID> load)
     {
         HeaderMark=load("mark");
+        foreach(var job in new[]{"BRD","PLD","RDM"})jobIcons[job]=new Picture(load("job-"+job));
         var gear=load("gear");var look=load("appearance");var acc=load("accessories");
         Picture Cut(ImTextureID t,float x,float y,float w,float h)=>new(t,new(x/1585,y/992),new((x+w)/1585,(y+h)/992));
         art[100]=new Picture(load("character-cutout"));art[101]=Cut(look,960,58,620,849); art[102]=Cut(acc,1020,60,560,840);
@@ -104,6 +105,8 @@ internal sealed class WardrobeFixture:IWardrobe
 
     }
     public string Availability(uint id)=>id is 4 or 11 or 25?"Missing":"Glamour Dresser";
+    private readonly Dictionary<string,Picture> jobIcons=new(StringComparer.OrdinalIgnoreCase);
+    public Picture? JobIcon(string abbreviation)=>jobIcons.TryGetValue(abbreviation,out var icon)?icon:null;
     public Picture? Icon(uint id)=>art.TryGetValue(id,out var img)?img:null;
     public void Select(Guid id)=>Selected=id;
     public bool Create(string name,string folder){Selected=Guid.NewGuid();designs.Add((Selected,name,["aetherloom"]));paths[Selected]=folder;return true;}
