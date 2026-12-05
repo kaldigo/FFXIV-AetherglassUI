@@ -7,11 +7,22 @@ internal sealed class WardrobeFixture:IWardrobe
 {
     private readonly Dictionary<uint,Picture> art=[];
     private readonly List<WardrobeSlot> rows=[];
-    private readonly List<(Guid Id,string Name,string[] Tags)> designs=[];
+    private readonly List<(Guid Id,string Name,string[] Tags)> outfitDesigns=[],appearanceDesigns=[];
+    private List<(Guid Id,string Name,string[] Tags)> designs=>AppearanceMode?appearanceDesigns:outfitDesigns;
     private readonly Dictionary<string,byte> chosen=[];
     private readonly List<WardrobeDye> palette=[];
     public WardrobeLayout Layout=null!;
-    public bool AppearanceMode {get;set;}
+    private bool appearanceMode;
+    private Guid lastOutfit,lastAppearance;
+    public bool AppearanceMode {
+        get=>appearanceMode;
+        set{
+            if(value==appearanceMode)return;
+            if(appearanceMode)lastAppearance=Selected;else lastOutfit=Selected;
+            appearanceMode=value;var last=value?lastAppearance:lastOutfit;
+            Selected=designs.Any(d=>d.Id==last)?last:designs.FirstOrDefault().Id;
+        }
+    }
     public int AppearanceRace=>4;
     public string AppearanceSummary=>"Miqo'te - Female";
     public IEnumerable<(string Key,string Name,byte Value)> CharacterFields=>[
@@ -40,7 +51,7 @@ internal sealed class WardrobeFixture:IWardrobe
     public IEnumerable<LibraryDesign> Bases {get;}=[new(Guid.NewGuid(),"Viera appearance",["aetherloom-base"],"Appearance")];
     public Guid? LinkedBase=>links.TryGetValue(Selected,out var value)?value:null;
     public void SetBase(Guid? id){if(id.HasValue)links[Selected]=id.Value;else links.Remove(Selected);}
-    public string Title=>AppearanceMode?"Arkh - Miqo'te":designs.FirstOrDefault(d=>d.Id==Selected).Name??"";
+    public string Title=>designs.FirstOrDefault(d=>d.Id==Selected).Name??"";
     public string[] Tags=>designs.FirstOrDefault(d=>d.Id==Selected).Tags??[];
     public IReadOnlyList<string> KnownTags=>designs.SelectMany(d=>d.Tags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     public int WeaponTermRequests {get;private set;}
@@ -59,10 +70,11 @@ internal sealed class WardrobeFixture:IWardrobe
     public bool ImportBusy=>false;
     public string ImportStatus {get;private set;}="";
     public void StartImport(bool fromPlates,string url,string parent)=>ImportStatus="Imports are available in game.";
-    private readonly List<string> folders=["[AL] Adventuring","[AL] Adventuring/Winter"];
+    private readonly List<string> outfitFolders=["[AL] Adventuring","[AL] Adventuring/Winter"],appearanceFolders=["[AL] Characters","[AL] Characters/Seasonal"];
+    private List<string> folders=>AppearanceMode?appearanceFolders:outfitFolders;
     private readonly Dictionary<Guid,string> paths=[];
     public IReadOnlyCollection<string> Folders=>folders;
-    public IEnumerable<LibraryDesign> Designs=>designs.Select((d,i)=>new LibraryDesign(d.Id,AppearanceMode?new[]{"Arkh - Miqo'te","Arkh - Au Ra","Evening"}[Math.Min(i,2)]:d.Name,d.Tags,paths.GetValueOrDefault(d.Id)??""));
+    public IEnumerable<LibraryDesign> Designs=>designs.Select(d=>new LibraryDesign(d.Id,d.Name,d.Tags,paths.GetValueOrDefault(d.Id)??""));
     public IEnumerable<WardrobeDye> Dyes=>palette;
     private readonly byte[] appearancePalette=new byte[5120];
     public WardrobeFixture(Func<string,ImTextureID> load)
@@ -92,6 +104,8 @@ internal sealed class WardrobeFixture:IWardrobe
         foreach(var name in new[]{"Highland Scout","Rainy Afternoon","Winter Courier","Moonlit Waltz"})designs.Add((Guid.NewGuid(),name,["aetherloom","Winter","Travel"]));
         designs[0]=(designs[0].Id,designs[0].Name,["aetherloom","gender:Female","intended:Ranged DPS","classification:Cool","style:Casual","theme:Adventurer","color:Green","color:Brown","Winter","Travel"]);
         designs[1]=(designs[1].Id,designs[1].Name,["aetherloom","Casual","City"]);
+        foreach(var name in new[]{"Arkh - Miqo'te","Arkh - Au Ra","Evening"})appearanceDesigns.Add((Guid.NewGuid(),name,["aetherloom"]));
+        paths[appearanceDesigns[0].Id]="[AL] Characters";paths[appearanceDesigns[1].Id]="[AL] Characters";paths[appearanceDesigns[2].Id]="[AL] Characters/Seasonal";
         Selected=designs[0].Id;rules["any|job:23"]=Selected;rules["region:22|job:21"]=designs[1].Id;paths[Selected]="[AL] Adventuring";paths[designs[2].Id]="[AL] Adventuring/Winter";
         using var samples=typeof(WardrobeFixture).Assembly.GetManifestResourceStream("appearance-palette.bin")!;
         samples.ReadExactly(appearancePalette);
@@ -117,7 +131,7 @@ internal sealed class WardrobeFixture:IWardrobe
         if(WardrobeLibrary.Within(parent,source) || destination!=source && folders.Contains(destination))return false;
         for(int i=0;i<folders.Count;i++)
             if(WardrobeLibrary.Within(folders[i],source))folders[i]=destination+folders[i][source.Length..];
-        foreach(var (id,path) in paths.ToArray())
+        foreach(var (id,path) in paths.Where(p=>designs.Any(d=>d.Id==p.Key)).ToArray())
             if(WardrobeLibrary.Within(path,source))paths[id]=destination+path[source.Length..];
         return true;
     }
@@ -127,7 +141,7 @@ internal sealed class WardrobeFixture:IWardrobe
         var children=folders.Where(f=>WardrobeLibrary.Parent(f)==path).ToArray();
         if(children.Any(c=>folders.Contains(WardrobeLibrary.PathFor(parent,WardrobeLibrary.Label(c)))))return false;
         foreach(var child in children)RelocateFolder(child,parent,WardrobeLibrary.Label(child));
-        foreach(var (id,old) in paths.ToArray())if(old==path)paths[id]=parent;
+        foreach(var (id,old) in paths.Where(p=>designs.Any(d=>d.Id==p.Key)).ToArray())if(old==path)paths[id]=parent;
         return folders.Remove(path);
     }
     public void MoveDesign(Guid id,string folder)=>paths[id]=folder;

@@ -54,6 +54,10 @@ internal sealed class RenderForm(string? scene,string? output):Form
     {
         if(surface==null||layout==null)return;
         var io=ImGui.GetIO();io.DisplaySize=new(ClientSize.Width,ClientSize.Height);io.DeltaTime=.025f;
+        if((scene is "separate-trees" or "separate-trees-return") && frame is 3 or 4){
+            var point=layout.LibraryModeAppearancePoint;io.AddMousePosEvent(point.X,point.Y);io.AddMouseButtonEvent(0,frame==3);
+        }
+        if(scene=="separate-trees-return" && frame is 9 or 10){var point=layout.LibraryModeWardrobePoint;io.AddMousePosEvent(point.X,point.Y);io.AddMouseButtonEvent(0,frame==9);}
         if((scene?.StartsWith("copy-plate-")==true || scene=="preset-favourite") && frame is 3 or 4){
             var action=scene=="preset-favourite"?layout.FavouriteActionPoint:layout.PlateActionPoint;
             io.AddMousePosEvent(action.X,action.Y);io.AddMouseButtonEvent(0,frame==3);
@@ -155,11 +159,16 @@ internal sealed class RenderForm(string? scene,string? output):Form
             scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","new-design"=>"new-design","new-folder"=>"new-folder","view-design-menu" or "view-folder-menu" or "view-rename-design" or "view-delete-design" or "view-rename-folder" or "view-delete-folder"=>"library-menu","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","view-mainhands"=>"MainHand","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
         float normalFontHeight=ImGui.GetTextLineHeight();
         layout.Draw(()=>BeginInvoke(Close));ImGui.End();ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
-        if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "view-base-picker" or "view-body-hair" or "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
+        if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene=="separate-trees-return"?12:scene=="separate-trees"?9:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "view-base-picker" or "view-body-hair" or "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
             var rootFont=layout.UiFontHeights["Root"];
             if(Math.Abs(rootFont-normalFontHeight)>.1f)throw new InvalidOperationException($"Workspace changed the normal font: {rootFont}, expected {normalFontHeight}");
             foreach(var observed in layout.UiFontHeights)if(Math.Abs(observed.Value-rootFont)>.1f)throw new InvalidOperationException($"Unexpected UI magnification: {observed.Key}={observed.Value}, normal={rootFont}");
             if(scene is "ui-scale" or "browser-scale")File.WriteAllText(output+".metrics.json",System.Text.Json.JsonSerializer.Serialize(new{font=rootFont,panels=layout.UiFontHeights,width=ClientSize.Width,height=ClientSize.Height}));
+            if(scene is "separate-trees" or "separate-trees-return"){
+                File.WriteAllText(output+".tree.json",System.Text.Json.JsonSerializer.Serialize(new{mode=fixture!.AppearanceMode,selected=fixture.Selected,designs=fixture.Designs.ToArray(),tree=layout.TreeMetrics}));
+                bool appearance=scene=="separate-trees";
+                if(fixture!.AppearanceMode!=appearance || !layout.RenderedDesigns.Contains(fixture.Selected) || layout.RenderedFolders.Count==0 || layout.RenderedFolders.Any(folder=>!folder.StartsWith(appearance?"[AL] Characters":"[AL] Adventuring")))throw new InvalidOperationException("Library mode displayed folders from the other tree.");
+            }
             if(scene?.StartsWith("copy-plate-")==true && fixture!.PlateCopies!=1)throw new InvalidOperationException("Copy to glamour plate was not reachable from "+scene);
             if(scene=="preset-favourite" && !fixture!.IsFavourite(fixture.Selected))throw new InvalidOperationException("Appearance preset favourite action was not reachable.");
             if(scene=="gear-browser" && !layout.BrowserFitsViewport)throw new InvalidOperationException("Expanded browser extends beyond the viewport.");
@@ -242,6 +251,7 @@ namespace Aetherloom
             filters[WardrobeMetadata.Intended].Add("Ranged DPS");
             filters["Style"].Add("Casual");
         }
+        internal object TreeMetrics=>new{folder,revealed,expanded=expanded.ToArray()};
         internal bool ExpandedBrowserOpen=>browserSlot!=null;
         internal bool EmptyAssignmentDraft=>rulePlace.Length==0 && locationType.Length==0 && extraJobs.Count==0 && extraPlaces.Count==0 && moveRequest==null;
         internal bool FilterClearPassed=>FilterCount==0 && filter=="Highland" && !onlyAvailable;
