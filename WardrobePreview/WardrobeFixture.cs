@@ -12,6 +12,7 @@ internal sealed class WardrobeFixture:IWardrobe
     private readonly List<WardrobeDye> palette=[];
     public WardrobeLayout Layout=null!;
     public bool AppearanceMode {get;set;}
+    public string AppearanceSummary=>"Miqo'te - Female";
     public string AppearanceContext=>"Arkh - Miqo'te";
     public string AetherformStatus=>"Existing fit available. Settings supplied by Aetherform.";
     public IEnumerable<WardrobeSetting> AppearanceSettings(bool shape)=>shape
