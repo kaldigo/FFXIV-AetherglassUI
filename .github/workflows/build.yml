@@ -31,6 +31,11 @@ jobs:
           if($LASTEXITCODE){exit $LASTEXITCODE}
           dotnet run --project Tests/AetherglassUI.Tests.csproj -c Release
           if($LASTEXITCODE){exit $LASTEXITCODE}
+      - name: Check native workspace scope recovery
+        shell: pwsh
+        run: |
+          dotnet run --project Tests/WorkspaceScopes/WorkspaceScopes.csproj -c Release
+          if($LASTEXITCODE){exit $LASTEXITCODE}
       - uses: actions/upload-artifact@v4
         with:
           name: AetherglassUI

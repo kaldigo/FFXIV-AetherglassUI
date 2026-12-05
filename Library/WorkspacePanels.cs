@@ -121,23 +121,30 @@ public static partial class WorkspacePanels
     public static void Row(string id,string label,Action drawField,Action? apply=null,float labelFraction=.30f,float fieldWidth=0,bool right=false,float height=30)
     {
         float s=WorkspaceControls.Scale;ImGui.PushID(id);
-        if(ImGui.BeginTable("row",2,ImGuiTableFlags.SizingFixedFit))
+        try
         {
-            float width=ImGui.GetContentRegionAvail().X;
-            ImGui.TableSetupColumn("label",ImGuiTableColumnFlags.WidthFixed,Math.Min(Math.Max(150*s,width*labelFraction),width*(labelFraction>.5f?.85f:.55f)));
-            ImGui.TableSetupColumn("field",ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableNextRow(ImGuiTableRowFlags.None,height*s);ImGui.TableNextColumn();
-            ImGui.AlignTextToFramePadding();
-            if(apply!=null){apply();ImGui.SameLine();}
-            ImGui.TextUnformatted(label);ImGui.TableNextColumn();
-            float available=ImGui.GetContentRegionAvail().X-12*s;
-            float field=Math.Max(1,Math.Min((fieldWidth>0?fieldWidth:272)*s,available));
-            if(right)ImGui.SetCursorPosX(ImGui.GetCursorPosX()+Math.Max(0,available-field));
-            ImGui.SetNextItemWidth(field);drawField();ImGui.EndTable();
-            var end=ImGui.GetCursorScreenPos();float rowWidth=ImGui.GetContentRegionAvail().X;
-            ImGui.GetWindowDrawList().AddLine(end+new Vector2(0,-3*s),end+new Vector2(Math.Max(0,rowWidth-12*s),-3*s),0x226e6255);
+            if(ImGui.BeginTable("row",2,ImGuiTableFlags.SizingFixedFit))
+            {
+                try
+                {
+                    float width=ImGui.GetContentRegionAvail().X;
+                    ImGui.TableSetupColumn("label",ImGuiTableColumnFlags.WidthFixed,Math.Min(Math.Max(150*s,width*labelFraction),width*(labelFraction>.5f?.85f:.55f)));
+                    ImGui.TableSetupColumn("field",ImGuiTableColumnFlags.WidthStretch);
+                    ImGui.TableNextRow(ImGuiTableRowFlags.None,height*s);ImGui.TableNextColumn();
+                    ImGui.AlignTextToFramePadding();
+                    if(apply!=null){apply();ImGui.SameLine();}
+                    ImGui.TextUnformatted(label);ImGui.TableNextColumn();
+                    float available=ImGui.GetContentRegionAvail().X-12*s;
+                    float field=Math.Max(1,Math.Min((fieldWidth>0?fieldWidth:272)*s,available));
+                    if(right)ImGui.SetCursorPosX(ImGui.GetCursorPosX()+Math.Max(0,available-field));
+                    ImGui.SetNextItemWidth(field);drawField();
+                }
+                finally { ImGui.EndTable(); }
+                var end=ImGui.GetCursorScreenPos();float rowWidth=ImGui.GetContentRegionAvail().X;
+                ImGui.GetWindowDrawList().AddLine(end+new Vector2(0,-3*s),end+new Vector2(Math.Max(0,rowWidth-12*s),-3*s),0x226e6255);
+            }
         }
-        ImGui.PopID();
+        finally { ImGui.PopID(); }
     }
 
     public static string Segments(string id,string current,IReadOnlyList<string> options)
@@ -266,8 +273,10 @@ public static partial class WorkspacePanels
         ImGui.PushID(id);
         try
         {
-            if(ImGui.BeginChild("content",new Vector2(0,Math.Max(1,ImGui.GetContentRegionAvail().Y-height*WorkspaceControls.Scale)),false)){ImGui.SetWindowFontScale(fontScale);content();}
-            ImGui.EndChild();ImGui.Separator();ImGui.Spacing();actions();
+            bool visible=ImGui.BeginChild("content",new Vector2(0,Math.Max(1,ImGui.GetContentRegionAvail().Y-height*WorkspaceControls.Scale)),false);
+            try { if(visible){ImGui.SetWindowFontScale(fontScale);content();} }
+            finally { ImGui.EndChild(); }
+            ImGui.Separator();ImGui.Spacing();actions();
         }
         finally{ImGui.PopID();}
     }
