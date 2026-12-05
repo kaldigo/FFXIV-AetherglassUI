@@ -12,3 +12,14 @@ Set WARDROBE_PREVIEW_WIDTH to change the capture width. The gear-wide capture us
 The dye and dye-neutral scenes use a snapshot of the game stain sheet. The second opens an undyed channel with no favourites. The colors scene uses a sample character hair palette. The live plugin reads these colours from the installed game.
 
 The folder-menu scene right-clicks a folder. The folder-drag scene drags its child onto Wardrobe root and verifies that it became a top-level folder.
+
+## Next-feature scenes
+
+Additional scenes: `appearance-mode`, `outfit-details`, `gear-browser`, `browser-cancel` and `browser-switch`. The cancellation and design-switch scenes assert that candidate browsing does not commit equipment. `global-mode` checks the persistent global switch; `scroll-gear` uses the actual visible tile geometry and verifies selection beyond the first 24 items in the unchanged quick picker.
+
+Examples:
+
+    dotnet run --project WardrobePreview -c Release -- appearance-mode renders/appearance-mode.png
+    dotnet run --project WardrobePreview -c Release -- gear-browser renders/gear-browser.png
+
+Set WARDROBE_PREVIEW_WIDTH=1000 or 1500 to review constrained and wide layouts. The centre tab contents scroll independently while its title, tabs, actions, library controls and preview remain anchored. These are actual ImGui controls with sample data and static art, not in-game renderer captures.

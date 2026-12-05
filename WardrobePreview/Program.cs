@@ -32,6 +32,7 @@ internal sealed class RenderForm(string? scene,string? output):Form
         surface=new GlSurface(Handle);
         fixture=new WardrobeFixture(LoadReference);
         if(scene=="scroll-library")fixture.FillLibrary();
+        fixture.AppearanceMode=scene=="appearance-mode";
         fixture.LongGearCatalog=scene=="scroll-gear";
         if(scene=="dye-neutral"){fixture.SetDye("Body",0,0);fixture.FavoriteDyes.Clear();}
         layout=new(fixture);fixture.Layout=layout;layout.ConfigureScene(scene);
@@ -51,7 +52,7 @@ internal sealed class RenderForm(string? scene,string? output):Form
         var io=ImGui.GetIO();io.DisplaySize=new(ClientSize.Width,ClientSize.Height);io.DeltaTime=.025f;
         if(scene=="scroll-gear" && frame is >=3 and <=15)
         {
-            io.AddMousePosEvent(440,580);
+            io.AddMousePosEvent(layout!.GearListPoint.X,layout.GearListPoint.Y);
             if(frame<=11)io.AddMouseWheelEvent(0,-8);
             if(frame is 14 or 15)io.AddMouseButtonEvent(0,frame==14);
         }
@@ -65,17 +66,20 @@ internal sealed class RenderForm(string? scene,string? output):Form
             io.AddMousePosEvent(235,100);
             if(frame>=12)io.AddMouseButtonEvent(0,frame==12);
         }
-        if(scene=="global-mode" && frame is >=3 and <=8)
+        if(scene=="global-mode" && frame is >=3 and <=5)
         {
-            io.AddMousePosEvent(frame<=5?125:64,frame<=5?138:311);
-            if(frame is 4 or 5 or 7 or 8)io.AddMouseButtonEvent(0,frame is 4 or 7);
+            io.AddMousePosEvent(layout!.ModeSwitchCenter.X,layout.ModeSwitchCenter.Y);
+            if(frame is 4 or 5)io.AddMouseButtonEvent(0,frame==4);
         }
+        if(scene=="global-mode"&&frame==7)fixture!.Select(fixture.Designs.First(d=>d.Name=="Moonlit Waltz").Id);
         if(scene is "rule-conflict" or "rule-cancel" or "rule-move")
         {
             if(frame is >=3 and <=5){io.AddMousePosEvent(330,348);if(frame>=4)io.AddMouseButtonEvent(0,frame==4);}
             if(scene!="rule-conflict" && frame is >=7 and <=9){io.AddMousePosEvent(scene=="rule-move"?302:360,467);if(frame>=8)io.AddMouseButtonEvent(0,frame==8);}
         }
         if(scene=="rule-tab" && frame==4)layout.Show("Gear");
+        if(scene=="browser-cancel" && frame is 3 or 4)io.AddKeyEvent(ImGuiKey.Escape,frame==3);
+        if(scene=="browser-switch" && frame==4)fixture!.Select(fixture.Designs.First(d=>d.Id!=fixture.Selected).Id);
         if(scene=="rule-add" && frame is >=3 and <=5)
         {
             io.AddMousePosEvent(315,315);
@@ -134,12 +138,15 @@ internal sealed class RenderForm(string? scene,string? output):Form
         }
         ImGui.NewFrame();ImGui.SetNextWindowPos(Vector2.Zero);ImGui.SetNextWindowSize(io.DisplaySize);
         WindowShell.PushHostStyle();ImGui.Begin("Aetherloom",WindowShell.HostFlags|ImGuiWindowFlags.NoResize|ImGuiWindowFlags.NoMove);WindowShell.PopHostStyle();
-        if(frame is 1 or 2)layout.Show(scene switch{"gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
+        if(frame is 1 or 2)layout.Show(scene switch{"gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","appearance-mode"=>"Body detail","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
             scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
         layout.Draw(()=>BeginInvoke(Close));ImGui.End();ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
         if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
             if((scene is "rule-switch" or "rule-tab" or "rule-add" or "rule-move") && !layout.EmptyAssignmentDraft)
                 throw new InvalidOperationException("The assignment editor kept a completed or abandoned draft.");
+            surface.Capture(output,ClientSize.Width,ClientSize.Height);
+            if(scene is "browser-cancel" or "browser-switch" && (layout.ExpandedBrowserOpen || fixture!.Slots(false).Single(s=>s.Key=="Body").Item.Id!=3))
+                throw new InvalidOperationException("Cancelling or switching designs must discard the browser preview.");
             if(scene=="scroll-gear" && fixture!.Slots(false).Single(s=>s.Key=="Body").Item.Id<=1024)
                 throw new InvalidOperationException("Wheel scrolling must reach and select gear past the first 24 items.");
             if(scene=="global-mode" && (fixture!.AssignmentMode || fixture.Title!="Moonlit Waltz"))
@@ -193,6 +200,7 @@ namespace Aetherloom
     {
         internal void ConfigureScene(string? scene)
         {
+            if(scene is "gear-browser" or "browser-cancel" or "browser-switch")OpenGearBrowser(wardrobe.Slots(false).First(s=>s.Key=="Body"));
             if(scene is "assignments" or "jobs" or "zones"){locationType="City or zone";rulePlace="city:500";ruleJob="job:21";}
             if(scene is "rule-conflict" or "rule-move" or "rule-cancel" or "rule-switch" or "rule-tab" or "rule-add"){locationType="Region";rulePlace="region:22";ruleJob="job:21";}
             if(scene=="rule-add")ruleJob="job:23";
@@ -202,6 +210,7 @@ namespace Aetherloom
             filters[WardrobeMetadata.Intended].Add("Ranged DPS");
             filters["Style"].Add("Casual");
         }
+        internal bool ExpandedBrowserOpen=>browserSlot!=null;
         internal bool EmptyAssignmentDraft=>rulePlace.Length==0 && locationType.Length==0 && extraJobs.Count==0 && extraPlaces.Count==0 && moveRequest==null;
         internal bool FilterClearPassed=>FilterCount==0 && filter=="Highland" && !onlyAvailable;
     }

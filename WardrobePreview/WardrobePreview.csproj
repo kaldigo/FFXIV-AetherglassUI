@@ -14,9 +14,10 @@
     <ProjectReference Include="../Library/AetherglassUI.csproj" />
     <Compile Include="../Preview/GlSurface.cs" Link="GlSurface.cs" />
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeMetadata.cs" Link="WardrobeMetadata.cs" />
-    <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeLayout.Details.cs" Link="WardrobeLayout.Details.cs" />
+    <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeLayout*.cs" Link="%(Filename).cs" />
+    <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeModels.cs" Link="WardrobeModels.cs" />
+    <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeGearFilter.cs" Link="WardrobeGearFilter.cs" />
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeLibrary.cs" Link="WardrobeLibrary.cs" />
-    <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeLayout.cs" Link="WardrobeLayout.cs" />
     <EmbeddedResource Include="$(WardrobeSource)/docs/wardrobe/gear.png" LogicalName="gear.png" />
     <EmbeddedResource Include="$(WardrobeSource)/docs/wardrobe/appearance.png" LogicalName="appearance.png" />
     <EmbeddedResource Include="$(WardrobeSource)/docs/wardrobe/accessories.png" LogicalName="accessories.png" />

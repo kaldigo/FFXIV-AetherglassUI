@@ -31,3 +31,9 @@ combines preset selection and staged Apply/Discard actions in `WindowShell.Dock`
 reserve `PresetFooter.Height(logicalWidth)` to support narrow windows. `PageIcons`
 supplies distinct body, detail, physics, refit and integration icons. These controls
 use the existing Aetherglass styling and leave state ownership with the consumer.
+
+## Library workspaces
+
+`WorkspacePanels` supplies an opt-in two-mode selector, outlined sections, primary actions and content regions with fixed action footers. Plugins retain ownership of navigation state, filters, data and application policy. These controls do not change existing consumers' defaults.
+
+The WardrobePreview host includes the actual Aetherloom appearance library, appearance overrides, quick gear picker and expanded gear browser. Its static fixture character art is distinct from the native in-game renderer; use it to review layout, spacing and interactions.

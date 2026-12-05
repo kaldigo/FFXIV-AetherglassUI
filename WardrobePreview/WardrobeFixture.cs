@@ -11,6 +11,17 @@ internal sealed class WardrobeFixture:IWardrobe
     private readonly Dictionary<string,byte> chosen=[];
     private readonly List<WardrobeDye> palette=[];
     public WardrobeLayout Layout=null!;
+    public bool AppearanceMode {get;set;}
+    public string AppearanceContext=>"Arkh - Miqo'te";
+    public string AetherformStatus=>"Existing fit available. Settings supplied by Aetherform.";
+    public IEnumerable<WardrobeSetting> AppearanceSettings(bool shape)=>shape
+        ?[new("chest","Breast size","Body shape","Choice","Medium",["XS","Small","Medium","Large"]),new("legs","Butt size","Body shape","Choice","Medium",["XS","Small","Medium","Large"])]
+        :[new("hair","Body hair","Body detail","Choice","None",["None","Light","Full"]),new("nails","Nail shape","Nails","Choice","Rounded",["Rounded","Pointed"]),
+          new("paint:fingers","Paint fingernails","Nails","Toggle","true",[]),new("paint:toes","Paint toenails","Nails","Toggle","true",[]),
+          new("nail:Finger1","Fingernails · Colour 1","Nails","Color","#F0EBE0",[]),new("nail:Finger2","Fingernails · Colour 2","Nails","Color","#A56D78",[]),new("nail:Toe1","Toenails · Colour 1","Nails","Color","#F0EBE0",[]),new("nail:Toe2","Toenails · Colour 2","Nails","Color","#A56D78",[]),
+          new("stripe","Aetherstripe","Miqo'te","Choice","White",["White","Dark"],Race:4),new("tips","Aethertuft tips","Miqo'te","Choice","Dark",["Dark","White"],Race:4)];
+    public IEnumerable<WardrobeSetting> GearSettings(uint item)=>[new("shape","Shape changes","Gear","Toggle","true",[]),new("sleeves","Hide sleeves","Gear","Toggle","false",[]),new("waist","Hide waist detail","Gear","Toggle","false",[])];
+
     public ImTextureID? HeaderMark {get;}
     public Guid Selected{get;private set;}
     private readonly HashSet<Guid> favourites=[];
@@ -20,7 +31,7 @@ internal sealed class WardrobeFixture:IWardrobe
     public IEnumerable<LibraryDesign> Bases {get;}=[new(Guid.NewGuid(),"Viera appearance",["aetherloom-base"],"Appearance")];
     public Guid? LinkedBase=>links.TryGetValue(Selected,out var value)?value:null;
     public void SetBase(Guid? id){if(id.HasValue)links[Selected]=id.Value;else links.Remove(Selected);}
-    public string Title=>designs.FirstOrDefault(d=>d.Id==Selected).Name??"";
+    public string Title=>AppearanceMode?"Arkh - Miqo'te":designs.FirstOrDefault(d=>d.Id==Selected).Name??"";
     public string[] Tags=>designs.FirstOrDefault(d=>d.Id==Selected).Tags??[];
     public IReadOnlyList<string> KnownTags=>designs.SelectMany(d=>d.Tags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     public int WeaponTermRequests {get;private set;}
@@ -42,7 +53,7 @@ internal sealed class WardrobeFixture:IWardrobe
     private readonly List<string> folders=["[AL] Adventuring","[AL] Adventuring/Winter"];
     private readonly Dictionary<Guid,string> paths=[];
     public IReadOnlyCollection<string> Folders=>folders;
-    public IEnumerable<LibraryDesign> Designs=>designs.Select(d=>new LibraryDesign(d.Id,d.Name,d.Tags,paths.GetValueOrDefault(d.Id)??""));
+    public IEnumerable<LibraryDesign> Designs=>designs.Select((d,i)=>new LibraryDesign(d.Id,AppearanceMode?new[]{"Arkh - Miqote","Arkh - Au Ra","Evening"}[Math.Min(i,2)]:d.Name,d.Tags,paths.GetValueOrDefault(d.Id)??""));
     public IEnumerable<WardrobeDye> Dyes=>palette;
     private readonly byte[] appearancePalette=new byte[5120];
     public WardrobeFixture(Func<string,ImTextureID> load)
@@ -135,6 +146,7 @@ internal sealed class WardrobeFixture:IWardrobe
         designs[i]=(Selected,Title,Tags.Except(remove,StringComparer.OrdinalIgnoreCase).Concat(add==null?[]:[add]).ToArray());
     }
     public IEnumerable<WardrobeSlot> Slots(bool accessories)=>rows.Where(x=>accessories==(x.Key is "Ears" or "Neck" or "Wrists" or "RFinger" or "LFinger"));
+    public uint InvisibleItem(string key)=>key.StartsWith("MainHand")?0u:10033u;
     public bool LongGearCatalog {get;set;}
     public object OwnershipSnapshot=>this;
     public IEnumerable<WardrobeItem> Catalog(string key){
@@ -145,7 +157,7 @@ internal sealed class WardrobeFixture:IWardrobe
         }
         var item=rows.First(r=>r.Key==key).Item;yield return item;
         if(key!="Body")yield break;
-        foreach(var (name,id) in new[]{("Highland Smock",22u),("Sky Pirate’s Jacket",23u),("Adventuring Sweater",25u)})yield return new(id,name,key=="Body"?(id==25?122u:id+98):item.Icon,2);
+        foreach(var (name,id) in new[]{("Highland Smock",22u),("Sky Pirate’s Jacket",23u),("Adventuring Sweater",25u)})yield return new(id,name,key=="Body"?(id==25?122u:id+98):item.Icon,2,"BRD / MCH",60,200,"Crafting|Dungeons",true,"Dungeon reward","Ranged");
     }
     private void Change(string key,Func<WardrobeSlot,WardrobeSlot> change){int i=rows.FindIndex(x=>x.Key==key);rows[i]=change(rows[i]);}
     public void SetItem(string key,uint id)=>Change(key,s=>s with{Item=id==0?new(0,"Empty",0,0):Catalog(key).First(i=>i.Id==id),First=id==0?(byte)0:s.First,Second=id==0?(byte)0:s.Second,Apply=true});
@@ -171,9 +183,9 @@ internal sealed class WardrobeFixture:IWardrobe
     public bool AssignmentMode{get;set;}=true;
     private readonly Dictionary<string,Guid> rules=[];
     public IEnumerable<string> DesignRules=>rules.Where(r=>r.Value==Selected).Select(r=>r.Key);
-    public string RuleLabel(string key)=>string.Join(" � ",key.Split('|').Select(k=>k switch{"any"=>"Any","region:22"=>"La Noscea","city:500"=>"Limsa Lominsa","job:21"=>"Warrior","job:23"=>"Bard",_=>k}));
+    public string RuleLabel(string key)=>string.Join(" · ",key.Split('|').Select(k=>k switch{"any"=>"Any","region:22"=>"La Noscea","city:500"=>"Limsa Lominsa","job:21"=>"Warrior","job:23"=>"Bard",_=>k}));
     public Guid? RuleOwner(string key)=>rules.TryGetValue(key,out var owner)?owner:null;
-    public string RuleNote(string key)=>key=="city:500|job:21"?"Takes priority over Rainy Afternoon (La Noscea � Warrior).":"";
+    public string RuleNote(string key)=>key=="city:500|job:21"?"Takes priority over Rainy Afternoon (La Noscea · Warrior).":"";
     public bool SaveRule(string key,Guid? expected,bool remove){if(RuleOwner(key)!=expected)return false;if(remove)rules.Remove(key);else rules[key]=Selected;return true;}
     public IEnumerable<(string Key,string Name)> RuleOptions(string type)=>type switch
     {
