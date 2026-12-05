@@ -12,6 +12,7 @@ internal sealed class WardrobeFixture:IWardrobe
     private readonly List<WardrobeDye> palette=[];
     public WardrobeLayout Layout=null!;
     public bool AppearanceMode {get;set;}
+    public int AppearanceRace=>4;
     public string AppearanceSummary=>"Miqo'te - Female";
     public IEnumerable<(string Key,string Name,byte Value)> CharacterFields=>[
         ("Race","Race",4),("Clan","Clan",7),("Gender","Gender",1),("Height","Height",50),
@@ -61,7 +62,7 @@ internal sealed class WardrobeFixture:IWardrobe
     private readonly List<string> folders=["[AL] Adventuring","[AL] Adventuring/Winter"];
     private readonly Dictionary<Guid,string> paths=[];
     public IReadOnlyCollection<string> Folders=>folders;
-    public IEnumerable<LibraryDesign> Designs=>designs.Select((d,i)=>new LibraryDesign(d.Id,AppearanceMode?new[]{"Arkh - Miqote","Arkh - Au Ra","Evening"}[Math.Min(i,2)]:d.Name,d.Tags,paths.GetValueOrDefault(d.Id)??""));
+    public IEnumerable<LibraryDesign> Designs=>designs.Select((d,i)=>new LibraryDesign(d.Id,AppearanceMode?new[]{"Arkh - Miqo'te","Arkh - Au Ra","Evening"}[Math.Min(i,2)]:d.Name,d.Tags,paths.GetValueOrDefault(d.Id)??""));
     public IEnumerable<WardrobeDye> Dyes=>palette;
     private readonly byte[] appearancePalette=new byte[5120];
     public WardrobeFixture(Func<string,ImTextureID> load)

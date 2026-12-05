@@ -3,7 +3,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace AetherglassUI;
 
-public readonly record struct Pane(string Id, float Weight, Action Draw, bool FixedWidth=false, bool EdgeToEdge=false, float FontScale=1);
+public readonly record struct Pane(string Id, float Weight, Action Draw, bool FixedWidth=false, bool EdgeToEdge=false, float FontScale=1,float LogicalPadding=-1);
 public readonly record struct Picture(ImTextureID Texture, Vector2 Uv0, Vector2 Uv1)
 {
     public Picture(ImTextureID texture) : this(texture, Vector2.Zero, Vector2.One) { }
@@ -13,7 +13,7 @@ public readonly record struct Picture(ImTextureID Texture, Vector2 Uv0, Vector2 
 
 public static class WorkspaceControls
 {
-    public static float Scale => ImGui.GetTextLineHeight() / 16f;
+    public static float Scale => WorkspacePanels.Styled?WorkspacePanels.LayoutScale:ImGui.GetTextLineHeight()/16f;
     public const uint Accent = 0xffcbd768;
     private static uint SelectionAccent=>WorkspacePanels.Styled?WorkspacePanels.Accent:Accent;
     public const uint Border = 0x506f808b;
@@ -34,7 +34,7 @@ public static class WorkspaceControls
             foreach (var pane in panes)
             {
                 ImGui.TableNextColumn();
-                var padding=pane.EdgeToEdge?Vector2.Zero:new Vector2(10,4)*Scale+(flush?inset:Vector2.Zero);
+                var padding=pane.EdgeToEdge?Vector2.Zero:new Vector2(pane.LogicalPadding>=0?pane.LogicalPadding:10,4)*Scale+(flush?inset:Vector2.Zero);
                 ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding,padding);
                 bool show = ImGui.BeginChild(pane.Id, bottomInset==0?Vector2.Zero:new Vector2(0,Math.Max(1,ImGui.GetContentRegionAvail().Y-bottomInset*Scale)), false, ImGuiWindowFlags.AlwaysUseWindowPadding);
                 ImGui.PopStyleVar();
@@ -45,11 +45,11 @@ public static class WorkspaceControls
         finally { ImGui.EndTable(); }
     }
 
-    public static bool TreeRow(string id,string label,bool selected,bool isFolder,bool? expanded=null)
+    public static bool TreeRow(string id,string label,bool selected,bool isFolder,bool? expanded=null,float height=29,bool favourite=false,bool assigned=false)
     {
         float s=Scale;
         var p=ImGui.GetCursorScreenPos();
-        var size=new Vector2(Math.Max(1,ImGui.GetContentRegionAvail().X),29*s);
+        var size=new Vector2(Math.Max(1,ImGui.GetContentRegionAvail().X),height*s);
         ImGui.PushStyleColor(ImGuiCol.Header,Vector4.Zero);
         ImGui.PushStyleColor(ImGuiCol.HeaderHovered,Vector4.Zero);
         ImGui.PushStyleColor(ImGuiCol.HeaderActive,Vector4.Zero);
@@ -57,7 +57,7 @@ public static class WorkspaceControls
         ImGui.PopStyleColor(3);
         var dl=ImGui.GetWindowDrawList();
         if(selected || ImGui.IsItemHovered())
-            dl.AddRectFilled(p,p+size,selected?(isFolder?0x603f5140u:0xc04b5140u):0x554d443bu,4*s);
+            dl.AddRectFilled(p,p+size,selected?(isFolder?0x604f6325u:0xc0656825u):0x554d443bu,4*s);
         if(selected && !isFolder)dl.AddRectFilled(p,p+new Vector2(3*s,size.Y),SelectionAccent,2*s);
         uint ink=selected?SelectionAccent:isFolder?0xffc7bb98u:0xffbcafa3u;
         float cy=p.Y+size.Y/2;
@@ -69,7 +69,8 @@ public static class WorkspaceControls
             dl.AddLine(mid+(open?new Vector2(0,2):new Vector2(2,0))*s,mid+(open?new Vector2(3,-1):new Vector2(-1,3))*s,ink,1.5f*s);
         }
         var icon=new Vector2(p.X+(isFolder?17:9)*s,cy);
-        if(isFolder)
+        if(WorkspacePanels.Styled)WorkspacePanels.Glyph(dl,icon+new Vector2(8*s,0),22*s,isFolder?"folder":"hanger",ink);
+        else if(isFolder)
         {
             dl.AddRectFilled(icon+new Vector2(0,-6)*s,icon+new Vector2(6,-1)*s,ink,1*s);
             dl.AddRect(icon+new Vector2(0,-3)*s,icon+new Vector2(14,6)*s,ink,2*s,ImDrawFlags.None,1.5f*s);
@@ -83,6 +84,10 @@ public static class WorkspaceControls
         var textPos=new Vector2(icon.X+22*s,cy-ImGui.GetTextLineHeight()/2);
         dl.PushClipRect(p,p+size,true);dl.AddText(textPos,0xffede6de,label);dl.PopClipRect();
         if(ImGui.IsItemHovered() && textPos.X+ImGui.CalcTextSize(label).X>p.X+size.X)ImGui.SetTooltip(label);
+        if(WorkspacePanels.Styled){
+            if(favourite)WorkspacePanels.Glyph(dl,p+new Vector2(size.X-44*s,size.Y/2),17*s,"star",0xfff0eadb);
+            if(assigned){var at=p+new Vector2(size.X-25*s,(size.Y-15*s)/2);dl.AddRect(at,at+new Vector2(15*s),SelectionAccent,2*s);WorkspacePanels.Check(dl,at+new Vector2(7.5f*s),SelectionAccent,s*.75f);}
+        }
         return clicked;
     }
 
@@ -93,7 +98,7 @@ public static class WorkspaceControls
         var size = new Vector2(Math.Max(1,width), 52*s);
         bool clicked = ImGui.InvisibleButton(id,size);
         var dl = ImGui.GetWindowDrawList();
-        dl.AddRectFilled(p,p+size, selected ? 0xb4474530u : ImGui.IsItemHovered() ? 0xba514941u : 0x80352d27u,5*s);
+        dl.AddRectFilled(p,p+size, selected ? 0xb04f6325u : ImGui.IsItemHovered() ? 0xba514941u : 0x80352d27u,5*s);
         dl.AddRect(p,p+size,selected ? SelectionAccent : Border,5*s);
         var a=p+new Vector2(6*s); var b=a+new Vector2(40*s);
         if (icon.HasValue) icon.Value.Paint(a,b);
@@ -142,9 +147,9 @@ public static class WorkspaceControls
         return clicked;
     }
 
-    public static bool RoundAction(string label,bool active,Action<ImDrawListPtr,Vector2,float,uint> glyph,uint? tint=null,string? tooltip=null)
+    public static bool RoundAction(string label,bool active,Action<ImDrawListPtr,Vector2,float,uint> glyph,uint? tint=null,string? tooltip=null,float logicalSide=30)
     {
-        var side=30*Scale;
+        var side=logicalSide*Scale;
         var p=ImGui.GetCursorScreenPos();
         bool clicked=ImGui.InvisibleButton(label,new Vector2(side));
         var center=p+new Vector2(side/2);

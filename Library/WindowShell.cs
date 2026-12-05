@@ -92,7 +92,7 @@ public sealed class WindowShell
 
         var size=ImGui.GetWindowSize();
         var dl=ImGui.GetWindowDrawList();
-        float header=50*scale, railWidth=ShowIconRail?49*scale:0, foot=footer==null?0:34*scale;
+        float header=(UseWorkspaceStyle?46:50)*scale, railWidth=ShowIconRail?49*scale:0, foot=footer==null?0:34*scale;
         float dock=Dock==null?0:Math.Max(0,DockHeight)*scale;
         float bodyHeight=Math.Max(1,size.Y-header-foot-dock);
         float radius = 9 * scale;
