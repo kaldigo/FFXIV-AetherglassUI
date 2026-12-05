@@ -25,12 +25,20 @@ internal sealed class WardrobeFixture:IWardrobe
     }
     public int AppearanceRace=>4;
     public string AppearanceSummary=>"Miqo'te - Female";
-    public IEnumerable<(string Key,string Name,byte Value)> CharacterFields=>[
-        ("Race","Race",4),("Clan","Clan",7),("Gender","Gender",1),("Height","Height",50),
-        ("Face","Face",1),("Hairstyle","Hairstyle",1),("HairColor","Hair colour",0),
-        ("Highlights","Hair highlights",0),("HighlightsColor","Highlight colour",0),
-        ("FacePaint","Face paint",0),("FacePaintColor","Face paint colour",1),
-        ("FacePaintReversed","Mirror face paint",0),("Lipstick","Lip colour enabled",128),("LipColor","Lip colour",0)];
+    public IEnumerable<WardrobeCharacterField> CharacterFields=>new WardrobeCharacterField[]{
+        new("Race","Race",4),new("Clan","Clan",7),new("Gender","Gender",1),new("Height","Height",50,CharacterControl.Percentage),
+        new("Face","Face",1,CharacterControl.Icons),new("Hairstyle","Hairstyle",1,CharacterControl.Icons),new("HairColor","Hair colour",0,CharacterControl.Color),
+        new("Highlights","Hair highlights",0,CharacterControl.Checkmark,128),new("HighlightsColor","Highlight colour",0,CharacterControl.Color),
+        new("Eyebrows","Eyebrows",2,CharacterControl.Dots),new("EyeShape","Eye shape",3,CharacterControl.Dots),new("SmallIris","Small iris",0,CharacterControl.Checkmark,128),
+        new("Nose","Nose",1,CharacterControl.Dots),new("Jaw","Jaw",2,CharacterControl.Dots),new("Mouth","Mouth",1,CharacterControl.Dots),
+        new("FacialFeature1","Facial feature 1",1,CharacterControl.Feature,1,134311),new("FacialFeature2","Facial feature 2",0,CharacterControl.Feature,2,134312),
+        new("FacialFeature3","Facial feature 3",4,CharacterControl.Feature,4,134313),new("FacialFeature4","Facial feature 4",0,CharacterControl.Feature,8,134314),
+        new("FacialFeature5","Facial feature 5",0,CharacterControl.Feature,16,134315),new("FacialFeature6","Facial feature 6",0,CharacterControl.Feature,32,134316),
+        new("FacialFeature7","Facial feature 7",0,CharacterControl.Feature,64,134317),new("LegacyTattoo","Legacy tattoo",0,CharacterControl.Feature,128,137905),
+        new("Lipstick","Lip colour enabled",128,CharacterControl.Checkmark,128),new("LipColor","Lip colour",0,CharacterControl.Color),
+        new("MuscleMass","Tail length",50,CharacterControl.Percentage),new("TailShape","Tail shape",1,CharacterControl.Icons),new("BustSize","Bust size",50,CharacterControl.Percentage),
+        new("FacePaint","Face paint",0,CharacterControl.Icons),new("FacePaintColor","Face paint colour",1,CharacterControl.Color),
+        new("FacePaintReversed","Mirror face paint",0,CharacterControl.Checkmark,128)}.Select(f=>f with {Value=chosen.GetValueOrDefault(f.Key,f.Value)});
     public bool CanExport=>true;
     public string AppearanceContext=>"Arkh - Miqo'te";
     public string AetherformStatus=>"Existing fit available. Settings supplied by Aetherform.";
@@ -92,6 +100,7 @@ internal sealed class WardrobeFixture:IWardrobe
             art[id]=i<6?Cut(gear,470,new[]{277,363,448,535,621,700}[i],81,61):Cut(acc,542,275+(i-6)*111,103,77);
             rows.Add(new(keys[i],labels[i],new(id,names[i],id,i>=9?0:2,i==0?"Bard":""),52,2,true));
         }
+        foreach(uint id in new uint[]{134301,134391,134311,134312,134313,134314,134315,134316,134317,137905})art[id]=new(load("game-icon-"+id));
         var styles=load("appearance-pickers");
         var items=load("gear-picker");
         for(int i=0;i<12;i++){
@@ -200,14 +209,14 @@ internal sealed class WardrobeFixture:IWardrobe
             new("MainHand/RDM","Main hand",new(203,"Alternate rapier",1,1,"RDM"),0,0,true)]);
     }
     public void MainHand(string? remove){if(remove!=null)rows.RemoveAll(x=>x.Key==remove);else rows.Insert(1,new("MainHand/"+Guid.NewGuid(),"Main hand",new(0,"Empty",0,0),0,0,false));}
-    public IEnumerable<WardrobeStyle> Styles(string key)=>Enumerable.Range(0,12).Select(i=>new WardrobeStyle((byte)i,$"{(key=="Hairstyle"?"Hairstyle":"Pattern")} {i+1}",(uint)((key=="Hairstyle"?60:80)+i)));
+    public IEnumerable<WardrobeStyle> Styles(string key)=>key is "Eyebrows" or "EyeShape" or "Nose" or "Jaw" or "Mouth"?Enumerable.Range(0,key=="Jaw"||key=="Mouth"?4:6).Select(i=>new WardrobeStyle((byte)i,"",0)):key is "Face" or "TailShape"?[new(1,key,key=="Face"?134301u:134391u)]:Enumerable.Range(0,12).Select(i=>new WardrobeStyle((byte)i,$"{(key=="Hairstyle"?"Hairstyle":"Pattern")} {i+1}",(uint)((key=="Hairstyle"?60:80)+i)));
     public bool SupportsLipColor=>true;
     public uint AppearanceColor(string key,byte value)
     {
         var index=key switch{"HairColor"=>value,"HighlightsColor"=>256+value,"LipColor"=>1024+value,_=>value<128?512+value:768+value-128};
         return BitConverter.ToUInt32(appearancePalette,index*4)|0xff000000;
     }
-    public byte Style(string key)=>chosen.GetValueOrDefault(key);
+    public byte Style(string key)=>chosen.GetValueOrDefault(key,CharacterFields.FirstOrDefault(f=>f.Key==key)?.Value??0);
     public void SetStyle(string key,byte id){chosen[key]=id;if(key=="LipColor")enabled.Add("Lip color");}
     private readonly HashSet<string> enabled=["Hair","Face paint"];
     public bool GroupEnabled(string group)=>enabled.Contains(group);
@@ -223,6 +232,13 @@ internal sealed class WardrobeFixture:IWardrobe
     public bool AssignmentMode{get;set;}=true;
     private readonly Dictionary<string,Guid> rules=[];
     public IEnumerable<string> DesignRules=>rules.Where(r=>r.Value==Selected).Select(r=>r.Key);
+    public IEnumerable<string> DesignAssignments(Guid id)=>rules.Where(r=>r.Value==id).Select(r=>r.Key);
+    public void ShowAssignmentIndicators()
+    {
+        foreach(var design in designs.Take(2))rules["any|job:"+(design.Id==Selected?"21":"23")]=design.Id;
+        favourites.Add(Selected);
+    }
+    public void ShowJobPips()=>rows[0]=rows[0] with {Item=rows[0].Item with {Jobs="GLA / Paladin / CNJ / White Mage / ARC / Bard"}};
     public string RuleLabel(string key)=>string.Join(" · ",key.Split('|').Select(k=>k switch{"any"=>"Any","region:22"=>"La Noscea","city:500"=>"Limsa Lominsa","job:21"=>"Warrior","job:23"=>"Bard",_=>k}));
     public Guid? RuleOwner(string key)=>rules.TryGetValue(key,out var owner)?owner:null;
     public string RuleNote(string key)=>key=="city:500|job:21"?"Takes priority over Rainy Afternoon (La Noscea · Warrior).":"";

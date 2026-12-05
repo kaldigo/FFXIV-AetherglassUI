@@ -18,6 +18,40 @@ public static class WorkspaceControls
     private static uint SelectionAccent=>WorkspacePanels.Styled?WorkspacePanels.Accent:Accent;
     public const uint Border = 0x506f808b;
     public const uint Missing = 0xff817ef0;
+    /// <summary>A discrete selector whose positions map to consumer-supplied choices.</summary>
+    public static bool DotSelector(string id,ref int selected,int count)
+    {
+        if(count<1)return false;
+        float s=Scale;
+        var start=ImGui.GetCursorScreenPos();
+        var size=new Vector2(Math.Max(28*s,Math.Min(ImGui.GetContentRegionAvail().X,240*s)),28*s);
+        ImGui.PushStyleColor(ImGuiCol.Button,Vector4.Zero);
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered,Vector4.Zero);
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive,Vector4.Zero);
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize,0);
+        bool pressed=ImGui.Button(id,size);
+        ImGui.PopStyleVar();
+        ImGui.PopStyleColor(3);
+        int next=selected;
+        float left=start.X+10*s,right=start.X+size.X-10*s;
+        if(ImGui.IsItemActive() && ImGui.IsMouseDown(ImGuiMouseButton.Left))
+            next=count==1?0:(int)MathF.Round(Math.Clamp((ImGui.GetMousePos().X-left)/(right-left),0,1)*(count-1));
+        if(ImGui.IsItemFocused())
+        {
+            if(ImGui.IsKeyPressed(ImGuiKey.LeftArrow))next=Math.Max(0,selected-1);
+            if(ImGui.IsKeyPressed(ImGuiKey.RightArrow))next=Math.Min(count-1,selected+1);
+            if(pressed && !ImGui.IsMouseReleased(ImGuiMouseButton.Left))next=(selected+1)%count;
+        }
+        var draw=ImGui.GetWindowDrawList();float y=start.Y+size.Y/2;
+        draw.AddLine(new(left,y),new(right,y),0xff8a837d,2*s);
+        for(int i=0;i<count;i++)
+        {
+            var at=new Vector2(count==1?(left+right)/2:left+(right-left)*i/(count-1),y);
+            draw.AddCircleFilled(at,(i==next?7:4)*s,i==next?SelectionAccent:0xffa49f9b);
+        }
+        if(next==selected || next<0 || next>=count)return false;
+        selected=next;return true;
+    }
     public static void Split(string id, params Pane[] panes)=>SplitInset(id,0,panes);
     public static void SplitInset(string id,float bottomInset,params Pane[] panes)
     {
@@ -82,11 +116,18 @@ public static class WorkspaceControls
             dl.AddTriangle(icon+new Vector2(7,-1)*s,icon+new Vector2(14,5)*s,icon+new Vector2(0,5)*s,ink,1.4f*s);
         }
         var textPos=new Vector2(icon.X+22*s,cy-ImGui.GetTextLineHeight()/2);
-        dl.PushClipRect(p,p+size,true);dl.AddText(textPos,0xffede6de,label);dl.PopClipRect();
-        if(ImGui.IsItemHovered() && textPos.X+ImGui.CalcTextSize(label).X>p.X+size.X)ImGui.SetTooltip(label);
+        float textRight=p.X+size.X-(WorkspacePanels.Styled&&favourite?24*s:0);
+        dl.PushClipRect(p,new Vector2(Math.Max(p.X,textRight),p.Y+size.Y),true);dl.AddText(textPos,0xffede6de,label);dl.PopClipRect();
+        if(ImGui.IsItemHovered() && textPos.X+ImGui.CalcTextSize(label).X>textRight)ImGui.SetTooltip(label);
+        if(assigned && !isFolder)
+        {
+            // Keep the original assignment dot on the hanger, separate from favourites.
+            var marker=new Vector2(icon.X+15*s,cy+5*s);
+            dl.AddCircleFilled(marker,4.5f*s,0xff24201b);
+            dl.AddCircleFilled(marker,3*s,0xffc7db65);
+        }
         if(WorkspacePanels.Styled){
-            if(favourite)WorkspacePanels.Glyph(dl,p+new Vector2(size.X-44*s,size.Y/2),17*s,"star",0xfff0eadb);
-            if(assigned){var at=p+new Vector2(size.X-25*s,(size.Y-15*s)/2);dl.AddRect(at,at+new Vector2(15*s),SelectionAccent,2*s);WorkspacePanels.Check(dl,at+new Vector2(7.5f*s),SelectionAccent,s*.75f);}
+            if(favourite)WorkspacePanels.Glyph(dl,p+new Vector2(size.X-14*s,size.Y/2),17*s,"star",0xfff0eadb);
         }
         return clicked;
     }

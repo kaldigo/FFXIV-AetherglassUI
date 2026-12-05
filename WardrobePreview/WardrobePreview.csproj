@@ -12,6 +12,7 @@
     <EmbeddedResource Include="character-cutout.png" LogicalName="character-cutout.png" />
     <EmbeddedResource Include="$(WardrobeSource)/assets/job-icons/job-*.png" LogicalName="%(Filename).png" />
     <EmbeddedResource Include="stains.tsv" LogicalName="stains.tsv" />
+    <EmbeddedResource Include="game-customize/*.png" LogicalName="%(Filename).png" />
     <EmbeddedResource Include="appearance-palette.bin" LogicalName="appearance-palette.bin" />
     <ProjectReference Include="../Library/AetherglassUI.csproj" />
     <Compile Include="../Preview/GlSurface.cs" Link="GlSurface.cs" />

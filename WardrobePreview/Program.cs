@@ -32,7 +32,9 @@ internal sealed class RenderForm(string? scene,string? output):Form
         surface=new GlSurface(Handle);
         fixture=new WardrobeFixture(LoadReference);
         if(scene=="scroll-library")fixture.FillLibrary();
-        fixture.AppearanceMode=scene is "appearance-mode" or "appearance-colour" or "appearance-character" or "appearance-shape" or "appearance-assignments" or "view-body-hair";
+        if(scene=="assignment-indicators")fixture.ShowAssignmentIndicators();
+        if(scene=="job-pips")fixture.ShowJobPips();
+        fixture.AppearanceMode=scene is "appearance-mode" or "appearance-colour" or "appearance-character" or "appearance-features" or "appearance-feature-select" or "appearance-dot-select" or "appearance-shape" or "appearance-assignments" or "view-body-hair";
         fixture.CanCopyPlate=scene?.StartsWith("copy-plate-")==true;
         if(scene=="preset-favourite")fixture.AppearanceMode=true;
         fixture.LongGearCatalog=scene=="scroll-gear";
@@ -40,6 +42,7 @@ internal sealed class RenderForm(string? scene,string? output):Form
         if(scene=="view-weapons")fixture.AddPairedWeapons();
         if(scene=="dye-neutral"){fixture.SetDye("Body",0,0);fixture.FavoriteDyes.Clear();}
         layout=new(fixture);fixture.Layout=layout;layout.ConfigureScene(scene);
+        layout.RevealCharacterFeatures=scene is "appearance-features" or "appearance-feature-select";
         timer.Tick+=(_,_)=>Invalidate();timer.Start();
     }
     private ImTextureID LoadReference(string name)
@@ -54,6 +57,11 @@ internal sealed class RenderForm(string? scene,string? output):Form
     {
         if(surface==null||layout==null)return;
         var io=ImGui.GetIO();io.DisplaySize=new(ClientSize.Width,ClientSize.Height);io.DeltaTime=.025f;
+        if(scene is "appearance-dot-select" or "appearance-feature-select" && frame is 4 or 5)
+        {
+            var point=scene=="appearance-dot-select"?layout.CharacterDotEnds["Eyebrows"]:layout.CharacterFeaturePoints["FacialFeature3"];
+            io.AddMousePosEvent(point.X,point.Y);io.AddMouseButtonEvent(0,frame==4);
+        }
         if((scene is "separate-trees" or "separate-trees-return") && frame is 3 or 4){
             var point=layout.LibraryModeAppearancePoint;io.AddMousePosEvent(point.X,point.Y);io.AddMouseButtonEvent(0,frame==3);
         }
@@ -155,7 +163,7 @@ internal sealed class RenderForm(string? scene,string? output):Form
         }
         ImGui.NewFrame();ImGui.SetNextWindowPos(Vector2.Zero);ImGui.SetNextWindowSize(io.DisplaySize);
         WindowShell.PushHostStyle();ImGui.Begin("Aetherloom",WindowShell.HostFlags|ImGuiWindowFlags.NoResize|ImGuiWindowFlags.NoMove);WindowShell.PopHostStyle();
-        if(frame is 1 or 2)layout.Show(scene switch{"copy-plate-appearance" or "ui-scale"=>"Appearance","copy-plate-details"=>"Details","copy-plate-assignments"=>"Assignments","copy-plate-accessories"=>"Accessories","preset-favourite"=>"Body detail","gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","view-base-picker" or "outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","view-body-hair" or "appearance-mode" or "appearance-colour"=>"Body detail","appearance-character"=>"Character","appearance-shape"=>"Body shape","appearance-assignments"=>"Assignments","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
+        if(frame is 1 or 2)layout.Show(scene switch{"copy-plate-appearance" or "ui-scale"=>"Appearance","copy-plate-details"=>"Details","copy-plate-assignments"=>"Assignments","copy-plate-accessories"=>"Accessories","preset-favourite"=>"Body detail","gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","view-base-picker" or "outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","view-body-hair" or "appearance-mode" or "appearance-colour"=>"Body detail","appearance-character" or "appearance-features" or "appearance-feature-select" or "appearance-dot-select"=>"Character","appearance-shape"=>"Body shape","appearance-assignments"=>"Assignments","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
             scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","new-design"=>"new-design","new-folder"=>"new-folder","view-design-menu" or "view-folder-menu" or "view-rename-design" or "view-delete-design" or "view-rename-folder" or "view-delete-folder"=>"library-menu","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","view-mainhands"=>"MainHand","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
         float normalFontHeight=ImGui.GetTextLineHeight();
         layout.Draw(()=>BeginInvoke(Close));ImGui.End();ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
@@ -171,6 +179,8 @@ internal sealed class RenderForm(string? scene,string? output):Form
             }
             if(scene?.StartsWith("copy-plate-")==true && fixture!.PlateCopies!=1)throw new InvalidOperationException("Copy to glamour plate was not reachable from "+scene);
             if(scene=="preset-favourite" && !fixture!.IsFavourite(fixture.Selected))throw new InvalidOperationException("Appearance preset favourite action was not reachable.");
+            if(scene=="appearance-dot-select" && fixture!.Style("Eyebrows")!=5)throw new InvalidOperationException("The last facial choice dot did not select its actual zero-based value.");
+            if(scene=="appearance-feature-select" && (fixture!.Style("FacialFeature3")!=0||fixture.Style("FacialFeature1")!=1))throw new InvalidOperationException("The feature thumbnail changed unrelated facial feature bits.");
             if(scene=="gear-browser" && !layout.BrowserFitsViewport)throw new InvalidOperationException("Expanded browser extends beyond the viewport.");
             if(scene=="appearance-colour" && !layout.NailPickerOpen)throw new InvalidOperationException("Nail colour picker did not open.");
             if((scene is "rule-switch" or "rule-tab" or "rule-add" or "rule-move") && !layout.EmptyAssignmentDraft)
