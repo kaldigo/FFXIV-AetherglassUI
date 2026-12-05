@@ -20,7 +20,7 @@ public sealed class WindowShell
 
     public static void PopHostStyle() => ImGui.PopStyleVar(2);
 
-    private static void DrawBackdrop(ImDrawListPtr draw, Vector2 origin, Vector2 size, float radius)
+    private void DrawBackdrop(ImDrawListPtr draw, Vector2 origin, Vector2 size, float radius)
     {
         int first = draw.VtxBuffer.Size;
         draw.AddRectFilled(origin, origin + size, 0xffffffff, radius);
@@ -30,7 +30,7 @@ public sealed class WindowShell
         {
             var vertex = vertices[i];
             var uv = Vector2.Clamp((vertex.Pos - origin) / size, Vector2.Zero, Vector2.One);
-            var rgb = BackdropColor(uv);
+            var rgb = (BackdropSampler ?? BackdropColor)(uv);
             vertex.Col = (vertex.Col & 0xff000000) | (uint)rgb.X | ((uint)rgb.Y << 8) | ((uint)rgb.Z << 16);
             vertices[i] = vertex;
         }
@@ -43,6 +43,7 @@ public sealed class WindowShell
         return Vector3.Lerp(top, bottom, uv.Y);
     }
 
+    public Func<Vector2,Vector3>? BackdropSampler { get; set; }
     public bool EdgeToEdgeBody { get; set; }
     public Action? HeaderContent { get; set; }
     public float HeaderContentMinimumWidth { get; set; } = 720;

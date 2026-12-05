@@ -23,3 +23,10 @@ Examples:
     dotnet run --project WardrobePreview -c Release -- gear-browser renders/gear-browser.png
 
 Set WARDROBE_PREVIEW_WIDTH=1000 or 1500 to review constrained and wide layouts. The centre tab contents scroll independently while its title, tabs, actions, library controls and preview remain anchored. These are actual ImGui controls with sample data and static art, not in-game renderer captures.
+
+
+### Appearance workspace comparison
+
+Use `appearance-mode`, `appearance-colour`, `outfit-details`, and `gear-browser` to capture the new workspace controls. Set `WARDROBE_PREVIEW_WIDTH=1568` and `WARDROBE_PREVIEW_HEIGHT=1000` for the approved concept canvas (outfit concept: 1586 × 992). Use 1000 × 760 for the constrained layout. The optional output argument must be quoted when its path contains spaces.
+
+`appearance-colour` clicks the real fingernail swatch and asserts that its popup opens before capture. Other focused regression scenes include `scroll-gear`, `global-mode`, `browser-cancel` and `browser-switch`. `items` retains the original quick picker. Character artwork is an imagegen illustration with alpha, not a live actor; all controls are rendered from the Aetherloom layout source. See the consumer's `docs/wardrobe/next-features/implemented/README.md` for the reviewed comparisons and artwork prompt.

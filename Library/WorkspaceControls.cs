@@ -3,7 +3,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace AetherglassUI;
 
-public readonly record struct Pane(string Id, float Weight, Action Draw, bool FixedWidth=false, bool EdgeToEdge=false);
+public readonly record struct Pane(string Id, float Weight, Action Draw, bool FixedWidth=false, bool EdgeToEdge=false, float FontScale=1);
 public readonly record struct Picture(ImTextureID Texture, Vector2 Uv0, Vector2 Uv1)
 {
     public Picture(ImTextureID texture) : this(texture, Vector2.Zero, Vector2.One) { }
@@ -17,7 +17,8 @@ public static class WorkspaceControls
     public const uint Accent = 0xffcbd768;
     public const uint Border = 0x506f808b;
     public const uint Missing = 0xff817ef0;
-    public static void Split(string id, params Pane[] panes)
+    public static void Split(string id, params Pane[] panes)=>SplitInset(id,0,panes);
+    public static void SplitInset(string id,float bottomInset,params Pane[] panes)
     {
         var inset=ImGui.GetStyle().CellPadding;
         bool flush=panes.Any(p=>p.EdgeToEdge);
@@ -34,9 +35,9 @@ public static class WorkspaceControls
                 ImGui.TableNextColumn();
                 var padding=pane.EdgeToEdge?Vector2.Zero:new Vector2(10,4)*Scale+(flush?inset:Vector2.Zero);
                 ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding,padding);
-                bool show = ImGui.BeginChild(pane.Id, Vector2.Zero, false, ImGuiWindowFlags.AlwaysUseWindowPadding);
+                bool show = ImGui.BeginChild(pane.Id, bottomInset==0?Vector2.Zero:new Vector2(0,Math.Max(1,ImGui.GetContentRegionAvail().Y-bottomInset*Scale)), false, ImGuiWindowFlags.AlwaysUseWindowPadding);
                 ImGui.PopStyleVar();
-                try { if (show) pane.Draw(); }
+                try { ImGui.SetWindowFontScale(pane.FontScale); if (show) pane.Draw(); }
                 finally { ImGui.EndChild(); }
             }
         }
@@ -177,6 +178,7 @@ public static class WorkspaceControls
         ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize,1*Scale);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing,new Vector2(6,6)*Scale);
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding,new Vector2(8,5)*Scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize,6*Scale);
         ImGui.PushStyleColor(ImGuiCol.PopupBg,new Vector4(.09f,.11f,.14f,.99f));
         ImGui.PushStyleColor(ImGuiCol.Border,new Vector4(.40f,.47f,.52f,.8f));
         if(ImGui.BeginPopup(id))return true;
@@ -185,7 +187,7 @@ public static class WorkspaceControls
     }
     private static void PopPickerStyle()
     {
-        ImGui.PopStyleColor(2);ImGui.PopStyleVar(5);
+        ImGui.PopStyleColor(2);ImGui.PopStyleVar(6);
     }
     public static void EndPicker()
     {

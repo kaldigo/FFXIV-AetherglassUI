@@ -62,7 +62,7 @@ internal sealed class WardrobeFixture:IWardrobe
         HeaderMark=load("mark");
         var gear=load("gear");var look=load("appearance");var acc=load("accessories");
         Picture Cut(ImTextureID t,float x,float y,float w,float h)=>new(t,new(x/1585,y/992),new((x+w)/1585,(y+h)/992));
-        art[100]=Cut(gear,960,58,620,843);art[101]=Cut(look,960,58,620,849); art[102]=Cut(acc,1020,60,560,840);
+        art[100]=new Picture(load("character-cutout"));art[101]=Cut(look,960,58,620,849); art[102]=Cut(acc,1020,60,560,840);
         string[] keys=["MainHand","Head","Body","Hands","Legs","Feet","Ears","Neck","Wrists","RFinger","LFinger"];
         string[] labels=["Main hand","Head","Body","Hands","Legs","Feet","Earrings","Necklace","Bracelets","Right ring","Left ring"];
         string[] names=["Longbow","Woolen Beret","Expedition Coat","Leather Gloves","Wool Tights","Expedition Boots","Silver Ear Cuffs","Wayfarer’s Choker","Leather Wristband","Silver Band","Amber Ring"];
@@ -149,6 +149,7 @@ internal sealed class WardrobeFixture:IWardrobe
     public IEnumerable<WardrobeSlot> Slots(bool accessories)=>rows.Where(x=>accessories==(x.Key is "Ears" or "Neck" or "Wrists" or "RFinger" or "LFinger"));
     public uint InvisibleItem(string key)=>key.StartsWith("MainHand")?0u:10033u;
     public bool LongGearCatalog {get;set;}
+    public bool ExpandedGearCatalog {get;set;}
     public object OwnershipSnapshot=>this;
     public IEnumerable<WardrobeItem> Catalog(string key){
         if(LongGearCatalog && key=="Body")
@@ -158,7 +159,11 @@ internal sealed class WardrobeFixture:IWardrobe
         }
         var item=rows.First(r=>r.Key==key).Item;yield return item;
         if(key!="Body")yield break;
-        foreach(var (name,id) in new[]{("Highland Smock",22u),("Sky Pirate’s Jacket",23u),("Adventuring Sweater",25u)})yield return new(id,name,key=="Body"?(id==25?122u:id+98):item.Icon,2,"BRD / MCH",60,200,"Crafting|Dungeons",true,"Dungeon reward","Ranged");
+        if(ExpandedGearCatalog){
+            foreach(var (name,id,detail) in new[]{("Ishgardian Coat of Aiming",31u,"The Dusk Vigil"),("Sharlayan Hunter's Coat",32u,"The Great Gubal Library"),("Alliance Vest of Aiming",33u,"The Ghimlyt Dark"),("Sky Rat Harness of Aiming",34u,"Crafting"),("Lakeland Coat of Aiming",35u,"Holminster Switch"),("Paglth'an Jacket of Aiming",36u,"Paglth'an")})
+                yield return new(id,name,122,2,"BRD / MCH / DNC",60,200,"Dungeons",true,detail,"Ranged");
+        }
+        foreach(var (name,id) in new[]{("Highland Smock",22u),("Sky Pirate's Jacket",23u),("Adventuring Sweater",25u)})yield return new(id,name,key=="Body"?(id==25?122u:id+98):item.Icon,2,"BRD / MCH",60,200,"Crafting|Dungeons",true,"Dungeon reward","Ranged");
     }
     private void Change(string key,Func<WardrobeSlot,WardrobeSlot> change){int i=rows.FindIndex(x=>x.Key==key);rows[i]=change(rows[i]);}
     public void SetItem(string key,uint id)=>Change(key,s=>s with{Item=id==0?new(0,"Empty",0,0):Catalog(key).First(i=>i.Id==id),First=id==0?(byte)0:s.First,Second=id==0?(byte)0:s.Second,Apply=true});
@@ -201,8 +206,11 @@ internal sealed class WardrobeFixture:IWardrobe
     public void ResetCamera(){}
     public void WeaponSelector(){}
     public void DrawPreview(){
-        uint id=Layout.Tab switch{"Appearance"=>101u,"Accessories"=>102u,_=>100u};
-        float aspect=id==102?2f/3:.735f;
-        WorkspaceControls.FillViewport("preview",art[id],aspect,(_,_)=>{});
+        uint id=100u;
+        float aspect=2f/3;
+        var size=ImGui.GetContentRegionAvail();var p=ImGui.GetCursorScreenPos();
+        float width=size.Y*aspect;
+        art[id].Paint(p+new Vector2((size.X-width)/2,0),p+new Vector2((size.X+width)/2,size.Y));
+        ImGui.Dummy(size);
     }
 }
