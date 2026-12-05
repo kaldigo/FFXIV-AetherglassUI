@@ -38,7 +38,8 @@ internal sealed class RenderForm(string? scene,string? output):Form
         fixture.CanCopyPlate=scene?.StartsWith("copy-plate-")==true;
         if(scene=="preset-favourite")fixture.AppearanceMode=true;
         fixture.LongGearCatalog=scene=="scroll-gear";
-        fixture.ExpandedGearCatalog=scene=="gear-browser";
+        fixture.ExpandedGearCatalog=scene is "gear-browser" or "browser-crest" or "browser-crest-unsupported";
+        fixture.CrestSupported=scene!="browser-crest-unsupported";
         if(scene=="view-weapons")fixture.AddPairedWeapons();
         if(scene=="dye-neutral"){fixture.SetDye("Body",0,0);fixture.FavoriteDyes.Clear();}
         layout=new(fixture);fixture.Layout=layout;layout.ConfigureScene(scene);
@@ -57,6 +58,8 @@ internal sealed class RenderForm(string? scene,string? output):Form
     {
         if(surface==null||layout==null)return;
         var io=ImGui.GetIO();io.DisplaySize=new(ClientSize.Width,ClientSize.Height);io.DeltaTime=.025f;
+        if(scene=="browser-crest" && frame is 4 or 5 && layout.CrestTogglePoint is {} crestPoint)
+        {io.AddMousePosEvent(crestPoint.X,crestPoint.Y);io.AddMouseButtonEvent(0,frame==4);}
         if(scene is "appearance-dot-select" or "appearance-feature-select" && frame is 4 or 5)
         {
             var point=scene=="appearance-dot-select"?layout.CharacterDotEnds["Eyebrows"]:layout.CharacterFeaturePoints["FacialFeature3"];
@@ -167,7 +170,7 @@ internal sealed class RenderForm(string? scene,string? output):Form
             scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","new-design"=>"new-design","new-folder"=>"new-folder","view-design-menu" or "view-folder-menu" or "view-rename-design" or "view-delete-design" or "view-rename-folder" or "view-delete-folder"=>"library-menu","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","view-mainhands"=>"MainHand","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
         float normalFontHeight=ImGui.GetTextLineHeight();
         layout.Draw(()=>BeginInvoke(Close));ImGui.End();ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
-        if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene=="separate-trees-return"?12:scene=="separate-trees"?9:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "view-base-picker" or "view-body-hair" or "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
+        if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene=="separate-trees-return"?12:scene=="separate-trees"?9:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "view-base-picker" or "view-body-hair" or "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select" or "browser-crest"?9:6) && output!=null){
             var rootFont=layout.UiFontHeights["Root"];
             if(Math.Abs(rootFont-normalFontHeight)>.1f)throw new InvalidOperationException($"Workspace changed the normal font: {rootFont}, expected {normalFontHeight}");
             foreach(var observed in layout.UiFontHeights)if(Math.Abs(observed.Value-rootFont)>.1f)throw new InvalidOperationException($"Unexpected UI magnification: {observed.Key}={observed.Value}, normal={rootFont}");
@@ -181,6 +184,8 @@ internal sealed class RenderForm(string? scene,string? output):Form
             if(scene=="preset-favourite" && !fixture!.IsFavourite(fixture.Selected))throw new InvalidOperationException("Appearance preset favourite action was not reachable.");
             if(scene=="appearance-dot-select" && fixture!.Style("Eyebrows")!=5)throw new InvalidOperationException("The last facial choice dot did not select its actual zero-based value.");
             if(scene=="appearance-feature-select" && (fixture!.Style("FacialFeature3")!=0||fixture.Style("FacialFeature1")!=1))throw new InvalidOperationException("The feature thumbnail changed unrelated facial feature bits.");
+            if(scene=="browser-crest" && fixture!.PreviewCrest!=true){surface.Capture(output!,ClientSize.Width,ClientSize.Height);throw new InvalidOperationException("The native FC emblem control did not reach the pending gear preview. Point "+layout.CrestTogglePoint+", value "+fixture.PreviewCrest);}
+            if(scene=="browser-crest-unsupported" && layout.CrestTogglePoint!=null)throw new InvalidOperationException("Unsupported gear exposed an emblem toggle.");
             if(scene=="gear-browser" && !layout.BrowserFitsViewport)throw new InvalidOperationException("Expanded browser extends beyond the viewport.");
             if(scene=="appearance-colour" && !layout.NailPickerOpen)throw new InvalidOperationException("Nail colour picker did not open.");
             if((scene is "rule-switch" or "rule-tab" or "rule-add" or "rule-move") && !layout.EmptyAssignmentDraft)
@@ -251,7 +256,7 @@ namespace Aetherloom
                 libraryAction=scene.Contains("rename")?LibraryAction.Rename:scene.Contains("delete")?LibraryAction.Delete:LibraryAction.Menu;
             }
 
-            if(scene is "gear-browser" or "browser-scale" or "browser-cancel" or "browser-switch")OpenGearBrowser(wardrobe.Slots(false).First(s=>s.Key=="Body"));
+            if(scene is "gear-browser" or "browser-crest" or "browser-crest-unsupported" or "browser-scale" or "browser-cancel" or "browser-switch")OpenGearBrowser(wardrobe.Slots(false).First(s=>s.Key=="Body"));
             if(scene is "assignments" or "jobs" or "zones"){locationType="Hub";rulePlace="city:500";ruleJob="job:21";}
             if(scene is "rule-conflict" or "rule-move" or "rule-cancel" or "rule-switch" or "rule-tab" or "rule-add"){locationType="Region";rulePlace="region:22";ruleJob="job:21";}
             if(scene=="rule-add")ruleJob="job:23";

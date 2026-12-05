@@ -19,6 +19,7 @@
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeMetadata.cs" Link="WardrobeMetadata.cs" />
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeLayout*.cs" Link="%(Filename).cs" />
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeModels.cs" Link="WardrobeModels.cs" />
+    <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeCrests.cs" Link="WardrobeCrests.cs" />
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeGearFilter.cs" Link="WardrobeGearFilter.cs" />
     <Compile Include="$(WardrobeSource)/Aetherloom/WardrobeLibrary.cs" Link="WardrobeLibrary.cs" />
     <EmbeddedResource Include="$(WardrobeSource)/docs/wardrobe/gear.png" LogicalName="gear.png" />

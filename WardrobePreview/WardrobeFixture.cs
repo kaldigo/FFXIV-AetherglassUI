@@ -49,6 +49,13 @@ internal sealed class WardrobeFixture:IWardrobe
           new("nail:Finger1","Fingernails · Colour 1","Nails","Color","#F0EBE0",[]),new("nail:Finger2","Fingernails · Colour 2","Nails","Color","#A56D78",[]),new("nail:Toe1","Toenails · Colour 1","Nails","Color","#F0EBE0",[]),new("nail:Toe2","Toenails · Colour 2","Nails","Color","#A56D78",[]),
           new("stripe","Aetherstripe","Miqo'te","Choice","White",["White","Dark"],Race:4),new("tips","Aethertuft tips","Miqo'te","Choice","Dark",["Dark","White"],Race:4)];
     public IEnumerable<WardrobeSetting> GearSettings(uint item)=>[new("shape","Shape changes","Gear","Toggle","true",[]),new("sleeves","Hide sleeves","Gear","Toggle","false",[]),new("waist","Hide waist detail","Gear","Toggle","false",[])];
+    public bool CrestSupported {get;set;}=true;
+    public bool? PreviewCrest {get;private set;}
+    private readonly Dictionary<string,bool> crests=[];
+    public bool? GearCrest(string slot,uint item)=>CrestSupported && WardrobeCrests.Bit(slot)>0?crests.GetValueOrDefault(slot):null;
+    public void PreviewGear(string slot,uint item,IReadOnlyDictionary<string,string>? options)=>PreviewCrest=options!=null && options.TryGetValue(WardrobeCrests.Option,out var crest)?crest=="true":null;
+    public void CommitGear(string slot,uint item,IReadOnlyDictionary<string,string> options)
+    {SetItem(slot,item);if(options.TryGetValue(WardrobeCrests.Option,out var crest))crests[slot]=crest=="true";}
 
     public ImTextureID? HeaderMark {get;}
     public Guid Selected{get;private set;}
