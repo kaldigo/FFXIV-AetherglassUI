@@ -36,12 +36,12 @@ public static partial class WorkspacePanels
         if(maxWidth>0)size.X=Math.Min(size.X,maxWidth);
         var dl=ImGui.GetWindowDrawList();dl.PushClipRect(p,p+size,true);dl.AddText(ImGui.GetFont(),font,p,0xfff6f2ee,text);dl.PopClipRect();ImGui.Dummy(size);
     }
-    public static void Badge(string text,string glyph="",bool accent=false,float height=26)
+    public static void Badge(string text,string glyph="",bool accent=false,float height=26,float maxWidth=0)
     {
-        float s=WorkspaceControls.Scale;float font=14*s;var t=ImGui.CalcTextSize(text)*font/ImGui.GetFontSize();var p=ImGui.GetCursorScreenPos();var size=new Vector2(t.X+(glyph.Length>0?40:24)*s,height*s);var dl=ImGui.GetWindowDrawList();
+        float s=WorkspaceControls.Scale;float font=14*s;var t=ImGui.CalcTextSize(text)*font/ImGui.GetFontSize();var p=ImGui.GetCursorScreenPos();var size=new Vector2(t.X+(glyph.Length>0?40:24)*s,height*s);if(maxWidth>0)size.X=Math.Min(size.X,maxWidth);var dl=ImGui.GetWindowDrawList();
         dl.AddRectFilled(p,p+size,accent?0x302f5531u:0x304a3c35u,6*s);dl.AddRect(p,p+size,accent?0xaaaec55cu:0x807b6e5eu,6*s);
         if(glyph.Length>0)Glyph(dl,p+new Vector2(16*s,size.Y/2),18*s,glyph,accent?Accent:0xffe4dcd4);
-        dl.AddText(ImGui.GetFont(),font,p+new Vector2((glyph.Length>0?30:12)*s,(size.Y-t.Y)/2),0xffeee6de,text);ImGui.Dummy(size);
+        dl.PushClipRect(p,p+size-new Vector2(6*s,0),true);dl.AddText(ImGui.GetFont(),font,p+new Vector2((glyph.Length>0?30:12)*s,(size.Y-t.Y)/2),0xffeee6de,text);dl.PopClipRect();ImGui.Dummy(size);if(ImGui.IsItemHovered()&&t.X+(glyph.Length>0?40:24)*s>size.X)ImGui.SetTooltip(text);
     }
     public static bool Search(string id,string hint,ref string value,int max)
     {

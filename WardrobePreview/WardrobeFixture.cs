@@ -195,6 +195,10 @@ internal sealed class WardrobeFixture:IWardrobe
     private readonly HashSet<string> enabled=["Hair","Face paint"];
     public bool GroupEnabled(string group)=>enabled.Contains(group);
     public void SetGroupEnabled(string group,bool value){if(value)enabled.Add(group);else enabled.Remove(group);}
+    public bool CanCopyPlate {get;set;}
+    public string PlateStatus=>CanCopyPlate?"Copy this design to the open glamour plate.":"Open Glamour Plate Creation at a dresser or armoire first.";
+    public int PlateCopies {get;private set;}
+    public void CopyToPlate()=>PlateCopies++;
     public bool HasCharacter=>true;
     private readonly HashSet<Guid> bypassed=[];
     public bool BypassOwnership {get=>bypassed.Contains(Selected);set{if(value)bypassed.Add(Selected);else bypassed.Remove(Selected);}}
