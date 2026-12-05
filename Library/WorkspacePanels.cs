@@ -12,22 +12,76 @@ public static class WorkspacePanels
         try{return ImGui.Checkbox(label,ref value);}
         finally{ImGui.PopStyleVar();}
     }
-    public static bool ModeSwitch(string id,bool second,string firstLabel,string secondLabel)
+    public const uint Accent=0xffb8df6b;
+    private static int styleDepth;
+    internal static bool Styled=>styleDepth>0;
+    public static void PushStyle()
     {
-        ImGui.PushID(id);
-        try
+        float s=WorkspaceControls.Scale;styleDepth++;
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding,6*s);
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize,1*s);
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding,new Vector2(10,6)*s);
+        ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding,8*s);
+        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize,6*s);
+        ImGui.PushStyleColor(ImGuiCol.Border,new Vector4(90/255f,105/255f,115/255f,.60f));
+        ImGui.PushStyleColor(ImGuiCol.FrameBg,new Vector4(20/255f,27/255f,39/255f,1));
+        ImGui.PushStyleColor(ImGuiCol.Button,new Vector4(22/255f,29/255f,40/255f,.90f));
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered,new Vector4(.12f,.23f,.25f,1));
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive,new Vector4(.13f,.32f,.32f,1));
+        ImGui.PushStyleColor(ImGuiCol.CheckMark,new Vector4(.42f,.87f,.72f,1));
+        ImGui.PushStyleColor(ImGuiCol.FrameBgHovered,new Vector4(.12f,.23f,.25f,1));
+        ImGui.PushStyleColor(ImGuiCol.FrameBgActive,new Vector4(.13f,.32f,.32f,1));
+        ImGui.PushStyleColor(ImGuiCol.Header,new Vector4(.10f,.30f,.30f,.8f));
+        ImGui.PushStyleColor(ImGuiCol.HeaderHovered,new Vector4(.13f,.35f,.35f,.9f));
+        ImGui.PushStyleColor(ImGuiCol.HeaderActive,new Vector4(.13f,.35f,.35f,1));
+        ImGui.PushStyleColor(ImGuiCol.ScrollbarGrab,new Vector4(.30f,.37f,.43f,.65f));
+        ImGui.PushStyleColor(ImGuiCol.ScrollbarGrabHovered,new Vector4(.40f,.50f,.55f,.85f));
+        ImGui.PushStyleColor(ImGuiCol.ScrollbarGrabActive,new Vector4(.42f,.70f,.66f,1));
+    }
+    public static void PopStyle(){ImGui.PopStyleColor(14);ImGui.PopStyleVar(5);styleDepth--;}
+
+    public static bool ModeSwitch(string id,bool second,string firstLabel,string secondLabel)
+        =>JoinedSwitch(id,second,firstLabel,secondLabel,new Vector2(ImGui.GetContentRegionAvail().X,36*WorkspaceControls.Scale));
+
+    /// <summary>A joined control. Hover, selection and keyboard focus remain distinct.</summary>
+    public static bool JoinedSwitch(string id,bool second,string firstLabel,string secondLabel,Vector2 size)
+        =>Segmented(id,second?secondLabel:firstLabel,[firstLabel,secondLabel],size)==secondLabel;
+
+    private static string Segmented(string id,string current,IReadOnlyList<string> labels,Vector2 size)
+    {
+        float s=WorkspaceControls.Scale;var p=ImGui.GetCursorScreenPos();
+        float part=size.X/labels.Count;int focused=-1,hovered=-1;
+        ImGui.PushID(id);ImGui.BeginGroup();
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize,0);
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing,Vector2.Zero);
+        ImGui.PushStyleColor(ImGuiCol.Button,Vector4.Zero);
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered,Vector4.Zero);
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive,Vector4.Zero);
+        for(int i=0;i<labels.Count;i++)
         {
-            float width=(ImGui.GetContentRegionAvail().X-ImGui.GetStyle().ItemSpacing.X)/2;
-            foreach(var (label,value) in new[]{(firstLabel,false),(secondLabel,true)})
-            {
-                if(value)ImGui.SameLine();
-                ImGui.PushStyleColor(ImGuiCol.Button,second==value?new Vector4(.12f,.40f,.39f,1):new Vector4(.10f,.14f,.20f,1));
-                if(ImGui.Button(label,new Vector2(Math.Max(1,width),34*WorkspaceControls.Scale)))second=value;
-                ImGui.PopStyleColor();
-            }
-            return second;
+            if(i>0)ImGui.SameLine(0,0);
+            if(ImGui.Button("##part-"+i,new Vector2(part,size.Y)))current=labels[i];
+            if(ImGui.IsItemHovered())hovered=i;
+            if(ImGui.IsItemFocused())focused=i;
         }
-        finally{ImGui.PopID();}
+        ImGui.PopStyleColor(3);ImGui.PopStyleVar(2);ImGui.EndGroup();
+        var dl=ImGui.GetWindowDrawList();float radius=6*s;
+        dl.AddRectFilled(p,p+size,0x601c1711,radius);
+        dl.AddRect(p,p+size,0x9973695a,radius,ImDrawFlags.None,1*s);
+        for(int i=1;i<labels.Count;i++)dl.AddLine(p+new Vector2(part*i,1*s),p+new Vector2(part*i,size.Y-1*s),0x5573695a,1*s);
+        if(hovered>=0){var at=p+new Vector2(hovered*part,0);dl.AddRectFilled(at,at+new Vector2(part,size.Y),0x1258b4b0,radius);}
+        for(int i=0;i<labels.Count;i++)if(labels[i]==current){
+            var selected=p+new Vector2(i*part,0);
+            dl.AddRectFilled(selected,selected+new Vector2(part,size.Y),0xdd50501e,radius);
+            dl.AddRect(selected,selected+new Vector2(part,size.Y),0xffb8df6b,radius,ImDrawFlags.None,1.2f*s);
+        }
+        if(focused>=0 && ImGui.GetIO().NavVisible){var at=p+new Vector2(focused*part+3*s,3*s);dl.AddRect(at,at+new Vector2(part-6*s,size.Y-6*s),0x99b8df6b,Math.Max(0,radius-3*s));}
+        for(int i=0;i<labels.Count;i++)
+        {
+            var text=ImGui.CalcTextSize(labels[i]);float fit=Math.Min(1,Math.Max(1,part-12*s)/Math.Max(1,text.X));text*=fit;
+            dl.AddText(ImGui.GetFont(),ImGui.GetFontSize()*fit,p+new Vector2(i*part+(part-text.X)/2,(size.Y-text.Y)/2),0xfff3efea,labels[i]);
+        }
+        ImGui.PopID();return current;
     }
 
     public static Vector3 BackdropColor(Vector2 uv)=>Vector3.Lerp(new(25,32,46),new(31,37,52),uv.Y);
@@ -64,7 +118,7 @@ public static class WorkspacePanels
         if(ImGui.BeginTable("row",2,ImGuiTableFlags.SizingFixedFit))
         {
             float width=ImGui.GetContentRegionAvail().X;
-            ImGui.TableSetupColumn("label",ImGuiTableColumnFlags.WidthFixed,Math.Max(150*s,width*labelFraction));
+            ImGui.TableSetupColumn("label",ImGuiTableColumnFlags.WidthFixed,Math.Min(Math.Max(150*s,width*labelFraction),width*.55f));
             ImGui.TableSetupColumn("field",ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableNextRow(ImGuiTableRowFlags.None,42*s);ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
@@ -78,20 +132,7 @@ public static class WorkspacePanels
     }
 
     public static string Segments(string id,string current,IReadOnlyList<string> options)
-    {
-        ImGui.PushID(id);float s=WorkspaceControls.Scale;
-        float width=ImGui.GetContentRegionAvail().X/options.Count;
-        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing,new Vector2(0,4*s));
-        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding,3*s);
-        foreach(var option in options)
-        {
-            if(option!=options[0])ImGui.SameLine();
-            ImGui.PushStyleColor(ImGuiCol.Button,option==current?new Vector4(.13f,.35f,.36f,1):new Vector4(.08f,.11f,.16f,.65f));
-            if(ImGui.Button(option,new Vector2(width,32*s)))current=option;
-            ImGui.PopStyleColor();
-        }
-        ImGui.PopStyleVar(2);ImGui.PopID();return current;
-    }
+        =>Segmented(id,current,options,new Vector2(ImGui.GetContentRegionAvail().X,32*WorkspaceControls.Scale));
 
     public static string Tabs(string id,string selected,IReadOnlyList<string> labels)
     {
@@ -124,12 +165,32 @@ public static class WorkspacePanels
         return open;
     }
 
-    public static void Chip(string label)
+    public static bool SelectButton(string id,string label,Vector2 size=default,bool open=false)
     {
-        float s=WorkspaceControls.Scale;var p=ImGui.GetCursorScreenPos();var size=ImGui.CalcTextSize(label)+new Vector2(14,6)*s;
-        ImGui.GetWindowDrawList().AddRectFilled(p,p+size,0x553d4631,3*s);
-        ImGui.GetWindowDrawList().AddRect(p,p+size,0x706d8a78,3*s);
-        ImGui.GetWindowDrawList().AddText(p+new Vector2(7,3)*s,0xffd4e1d9,label);ImGui.Dummy(size);
+        float s=WorkspaceControls.Scale;
+        if(size.X<=0)size.X=ImGui.GetContentRegionAvail().X;
+        if(size.Y<=0)size.Y=ImGui.GetFrameHeight();
+        ImGui.PushStyleColor(ImGuiCol.Button,ImGui.GetStyle().Colors[(int)ImGuiCol.FrameBg]);
+        bool clicked=ImGui.Button("###"+id,size);ImGui.PopStyleColor();
+        var min=ImGui.GetItemRectMin();var max=ImGui.GetItemRectMax();var dl=ImGui.GetWindowDrawList();uint ink=ImGui.GetColorU32(ImGuiCol.Text);
+        dl.PushClipRect(min+new Vector2(8*s,0),max-new Vector2(30*s,0),true);
+        dl.AddText(new Vector2(min.X+10*s,(min.Y+max.Y-ImGui.GetTextLineHeight())/2),ink,label);dl.PopClipRect();
+        var c=new Vector2(max.X-16*s,(min.Y+max.Y)/2);float y=open?-2:2;
+        dl.AddLine(c+new Vector2(-4,-y)*s,c+new Vector2(0,y)*s,ink,1.3f*s);
+        dl.AddLine(c+new Vector2(0,y)*s,c+new Vector2(4,-y)*s,ink,1.3f*s);
+        if(open)dl.AddRect(min,max,Accent,6*s);
+        if(ImGui.IsItemHovered() && ImGui.CalcTextSize(label).X>size.X-40*s)ImGui.SetTooltip(label);
+        return clicked;
+    }
+
+    public static void Chip(string label,float maxWidth=0)
+    {
+        float s=WorkspaceControls.Scale;var p=ImGui.GetCursorScreenPos();var text=ImGui.CalcTextSize(label);
+        var size=new Vector2(Math.Min(text.X+14*s,Math.Max(1,maxWidth>0?maxWidth:ImGui.GetContentRegionAvail().X)),text.Y+6*s);
+        var dl=ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p,p+size,0x553d4631,5*s);dl.AddRect(p,p+size,0x706d8a78,5*s);
+        dl.PushClipRect(p,p+size,true);dl.AddText(p+new Vector2(7,3)*s,0xffd4e1d9,label);dl.PopClipRect();ImGui.Dummy(size);
+        if(ImGui.IsItemHovered() && text.X+14*s>size.X)ImGui.SetTooltip(label);
     }
 
     public static bool ItemCard(string id,string name,string source,string metadata,string status,Picture? icon,bool selected)
@@ -195,8 +256,8 @@ public static class WorkspacePanels
 
     public static bool PrimaryButton(string label,Vector2 size=default)
     {
-        ImGui.PushStyleColor(ImGuiCol.Button,new Vector4(.08f,.34f,.33f,1));
-        ImGui.PushStyleColor(ImGuiCol.Border,new Vector4(.25f,.80f,.73f,1));
+        ImGui.PushStyleColor(ImGuiCol.Button,new Vector4(.12f,.31f,.31f,1));
+        ImGui.PushStyleColor(ImGuiCol.Border,new Vector4(.42f,.87f,.72f,1));
         ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize,1);
         try{return ImGui.Button(label,size);}
         finally{ImGui.PopStyleVar();ImGui.PopStyleColor(2);}

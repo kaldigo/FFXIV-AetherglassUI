@@ -25,9 +25,26 @@ public static class ChoiceControls
         }
         finally{ImGui.PopID();}
     }
+    public static bool BeginSelect(string id,string preview)
+    {
+        var at=ImGui.GetCursorScreenPos();float width=ImGui.CalcItemWidth(),height=ImGui.GetFrameHeight(),s=WorkspaceControls.Scale;
+        var draw=ImGui.GetWindowDrawList();
+        if(WorkspacePanels.Styled){
+            string full=preview;float available=Math.Max(1,width-40*s);
+            while(preview.Length>0 && ImGui.CalcTextSize(preview).X>available)preview=preview[..^1];
+            if(preview!=full)preview=preview.Length>3?preview[..^3]+"...":"...";
+        }
+        bool open=ImGui.BeginCombo(id,preview,WorkspacePanels.Styled?ImGuiComboFlags.NoArrowButton:ImGuiComboFlags.None);
+        if(WorkspacePanels.Styled){
+            var c=at+new Vector2(width-16*s,height/2);uint ink=ImGui.GetColorU32(ImGuiCol.Text);
+            draw.AddLine(c+new Vector2(-4,-2)*s,c+new Vector2(0,2)*s,ink,1.3f*s);
+            draw.AddLine(c+new Vector2(0,2)*s,c+new Vector2(4,-2)*s,ink,1.3f*s);
+        }
+        return open;
+    }
     public static string Select(string id,string selected,IReadOnlyList<ChoiceOption> options,string placeholder="Choose")
     {
-        if(!ImGui.BeginCombo(id,options.FirstOrDefault(o=>o.Id==selected)?.Label??placeholder))return selected;
+        if(!BeginSelect(id,options.FirstOrDefault(o=>o.Id==selected)?.Label??placeholder))return selected;
         try
         {
             foreach(var option in options)

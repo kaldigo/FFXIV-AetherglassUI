@@ -1,0 +1,192 @@
+[
+  {
+    "scene": "gear",
+    "category": "Wardrobe",
+    "title": "Gear"
+  },
+  {
+    "scene": "view-weapons",
+    "category": "Wardrobe",
+    "title": "Alternate main hands and paired offhand"
+  },
+  {
+    "scene": "accessories",
+    "category": "Wardrobe",
+    "title": "Accessories"
+  },
+  {
+    "scene": "outfit-details",
+    "category": "Wardrobe",
+    "title": "Appearance overrides"
+  },
+  {
+    "scene": "details",
+    "category": "Wardrobe",
+    "title": "Details and tags"
+  },
+  {
+    "scene": "assignments",
+    "category": "Wardrobe",
+    "title": "Assignments"
+  },
+  {
+    "scene": "settings",
+    "category": "Settings",
+    "title": "Ownership restrictions and exports"
+  },
+  {
+    "scene": "appearance-character",
+    "category": "Appearance",
+    "title": "Character customization"
+  },
+  {
+    "scene": "appearance-shape",
+    "category": "Appearance",
+    "title": "Body shape"
+  },
+  {
+    "scene": "appearance-mode",
+    "category": "Appearance",
+    "title": "Body detail"
+  },
+  {
+    "scene": "appearance-assignments",
+    "category": "Appearance",
+    "title": "Assignments"
+  },
+  {
+    "scene": "items",
+    "category": "Gear pickers",
+    "title": "Quick gear picker"
+  },
+  {
+    "scene": "view-mainhands",
+    "category": "Gear pickers",
+    "title": "Main-hand picker and job filter"
+  },
+  {
+    "scene": "earrings",
+    "category": "Gear pickers",
+    "title": "Quick accessory picker"
+  },
+  {
+    "scene": "gear-browser",
+    "category": "Gear pickers",
+    "title": "Expanded gear browser"
+  },
+  {
+    "scene": "dye",
+    "category": "Appearance pickers",
+    "title": "Equipment dye picker"
+  },
+  {
+    "scene": "hair",
+    "category": "Appearance pickers",
+    "title": "Hairstyle picker"
+  },
+  {
+    "scene": "paint",
+    "category": "Appearance pickers",
+    "title": "Face-paint picker"
+  },
+  {
+    "scene": "colors",
+    "category": "Appearance pickers",
+    "title": "Hair-colour picker"
+  },
+  {
+    "scene": "lip-color",
+    "category": "Appearance pickers",
+    "title": "Lip-colour picker"
+  },
+  {
+    "scene": "appearance-colour",
+    "category": "Appearance pickers",
+    "title": "Nail-colour picker"
+  },
+  {
+    "scene": "view-base-picker",
+    "category": "Appearance pickers",
+    "title": "Base-appearance selector"
+  },
+  {
+    "scene": "view-body-hair",
+    "category": "Appearance pickers",
+    "title": "Aetherform body-hair selector"
+  },
+  {
+    "scene": "filters",
+    "category": "Search and metadata",
+    "title": "Library filter popup"
+  },
+  {
+    "scene": "designed-for",
+    "category": "Search and metadata",
+    "title": "Designed-for gender selector"
+  },
+  {
+    "scene": "intended-for",
+    "category": "Search and metadata",
+    "title": "Intended job and role selector"
+  },
+  {
+    "scene": "tags",
+    "category": "Search and metadata",
+    "title": "Tag suggestions and custom entries"
+  },
+  {
+    "scene": "jobs",
+    "category": "Assignment pickers",
+    "title": "Job and role multiselect"
+  },
+  {
+    "scene": "zones",
+    "category": "Assignment pickers",
+    "title": "Location type selector"
+  },
+  {
+    "scene": "import",
+    "category": "Library actions",
+    "title": "Import dialog"
+  },
+  {
+    "scene": "new-design",
+    "category": "Library actions",
+    "title": "Create design"
+  },
+  {
+    "scene": "new-folder",
+    "category": "Library actions",
+    "title": "Create folder"
+  },
+  {
+    "scene": "view-design-menu",
+    "category": "Library actions",
+    "title": "Design context menu"
+  },
+  {
+    "scene": "view-folder-menu",
+    "category": "Library actions",
+    "title": "Folder context menu"
+  },
+  {
+    "scene": "view-rename-design",
+    "category": "Library actions",
+    "title": "Rename design"
+  },
+  {
+    "scene": "view-delete-design",
+    "category": "Library actions",
+    "title": "Delete design confirmation"
+  },
+  {
+    "scene": "view-rename-folder",
+    "category": "Library actions",
+    "title": "Rename folder"
+  },
+  {
+    "scene": "view-delete-folder",
+    "category": "Library actions",
+    "title": "Delete folder confirmation"
+  }
+]

@@ -32,9 +32,10 @@ internal sealed class RenderForm(string? scene,string? output):Form
         surface=new GlSurface(Handle);
         fixture=new WardrobeFixture(LoadReference);
         if(scene=="scroll-library")fixture.FillLibrary();
-        fixture.AppearanceMode=scene is "appearance-mode" or "appearance-colour";
+        fixture.AppearanceMode=scene is "appearance-mode" or "appearance-colour" or "appearance-character" or "appearance-shape" or "appearance-assignments" or "view-body-hair";
         fixture.LongGearCatalog=scene=="scroll-gear";
         fixture.ExpandedGearCatalog=scene=="gear-browser";
+        if(scene=="view-weapons")fixture.AddPairedWeapons();
         if(scene=="dye-neutral"){fixture.SetDye("Body",0,0);fixture.FavoriteDyes.Clear();}
         layout=new(fixture);fixture.Layout=layout;layout.ConfigureScene(scene);
         timer.Tick+=(_,_)=>Invalidate();timer.Start();
@@ -138,12 +139,17 @@ internal sealed class RenderForm(string? scene,string? output):Form
             if(frame>=6)io.AddMouseButtonEvent(0,frame==6);
         }
         if(scene=="appearance-colour" && frame is 3 or 4 or 5){io.AddMousePosEvent(layout.NailColourPoint.X,layout.NailColourPoint.Y);if(frame>=4)io.AddMouseButtonEvent(0,frame==4);}
+        if(scene is "view-base-picker" or "view-body-hair" && frame is 3 or 4 or 5){
+            var point=scene=="view-base-picker"?layout.BasePickerPoint:layout.FormChoicePoint;
+            io.AddMousePosEvent(point.X,point.Y);if(frame>=4)io.AddMouseButtonEvent(0,frame==4);
+        }
         ImGui.NewFrame();ImGui.SetNextWindowPos(Vector2.Zero);ImGui.SetNextWindowSize(io.DisplaySize);
         WindowShell.PushHostStyle();ImGui.Begin("Aetherloom",WindowShell.HostFlags|ImGuiWindowFlags.NoResize|ImGuiWindowFlags.NoMove);WindowShell.PopHostStyle();
-        if(frame is 1 or 2)layout.Show(scene switch{"gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","appearance-mode" or "appearance-colour"=>"Body detail","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
-            scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
+        if(frame is 1 or 2)layout.Show(scene switch{"gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","view-base-picker" or "outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","view-body-hair" or "appearance-mode" or "appearance-colour"=>"Body detail","appearance-character"=>"Character","appearance-shape"=>"Body shape","appearance-assignments"=>"Assignments","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
+            scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","new-design"=>"new-design","new-folder"=>"new-folder","view-design-menu" or "view-folder-menu" or "view-rename-design" or "view-delete-design" or "view-rename-folder" or "view-delete-folder"=>"library-menu","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","view-mainhands"=>"MainHand","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
         layout.Draw(()=>BeginInvoke(Close));ImGui.End();ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
-        if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
+        if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "view-base-picker" or "view-body-hair" or "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
+            if(scene=="gear-browser" && !layout.BrowserFitsViewport)throw new InvalidOperationException("Expanded browser extends beyond the viewport.");
             if(scene=="appearance-colour" && !layout.NailPickerOpen)throw new InvalidOperationException("Nail colour picker did not open.");
             if((scene is "rule-switch" or "rule-tab" or "rule-add" or "rule-move") && !layout.EmptyAssignmentDraft)
                 throw new InvalidOperationException("The assignment editor kept a completed or abandoned draft.");
@@ -203,8 +209,18 @@ namespace Aetherloom
     {
         internal void ConfigureScene(string? scene)
         {
+            if(scene=="new-design")newName="New outfit";
+            if(scene=="new-folder")folderName="New collection";
+            if(scene=="settings")ShowSettings();
+            if(scene is "view-design-menu" or "view-folder-menu" or "view-rename-design" or "view-delete-design" or "view-rename-folder" or "view-delete-folder"){
+                bool designMenu=scene.Contains("design");
+                contextDesign=designMenu?wardrobe.Selected:Guid.Empty;contextFolder=wardrobe.Folders.First(f=>f.StartsWith("[AL]"));
+                folderName=designMenu?wardrobe.Title:WardrobeLibrary.Label(contextFolder);contextPosition=new Vector2(140,300);
+                libraryAction=scene.Contains("rename")?LibraryAction.Rename:scene.Contains("delete")?LibraryAction.Delete:LibraryAction.Menu;
+            }
+
             if(scene is "gear-browser" or "browser-cancel" or "browser-switch")OpenGearBrowser(wardrobe.Slots(false).First(s=>s.Key=="Body"));
-            if(scene is "assignments" or "jobs" or "zones"){locationType="City or zone";rulePlace="city:500";ruleJob="job:21";}
+            if(scene is "assignments" or "jobs" or "zones"){locationType="Hub";rulePlace="city:500";ruleJob="job:21";}
             if(scene is "rule-conflict" or "rule-move" or "rule-cancel" or "rule-switch" or "rule-tab" or "rule-add"){locationType="Region";rulePlace="region:22";ruleJob="job:21";}
             if(scene=="rule-add")ruleJob="job:23";
             if(scene is "tags" or "tag-select")newTag="Vi";

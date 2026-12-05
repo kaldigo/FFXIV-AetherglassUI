@@ -15,6 +15,7 @@ public static class WorkspaceControls
 {
     public static float Scale => ImGui.GetTextLineHeight() / 16f;
     public const uint Accent = 0xffcbd768;
+    private static uint SelectionAccent=>WorkspacePanels.Styled?WorkspacePanels.Accent:Accent;
     public const uint Border = 0x506f808b;
     public const uint Missing = 0xff817ef0;
     public static void Split(string id, params Pane[] panes)=>SplitInset(id,0,panes);
@@ -57,8 +58,8 @@ public static class WorkspaceControls
         var dl=ImGui.GetWindowDrawList();
         if(selected || ImGui.IsItemHovered())
             dl.AddRectFilled(p,p+size,selected?(isFolder?0x603f5140u:0xc04b5140u):0x554d443bu,4*s);
-        if(selected && !isFolder)dl.AddRectFilled(p,p+new Vector2(3*s,size.Y),Accent,2*s);
-        uint ink=selected?Accent:isFolder?0xffc7bb98u:0xffbcafa3u;
+        if(selected && !isFolder)dl.AddRectFilled(p,p+new Vector2(3*s,size.Y),SelectionAccent,2*s);
+        uint ink=selected?SelectionAccent:isFolder?0xffc7bb98u:0xffbcafa3u;
         float cy=p.Y+size.Y/2;
         var start=new Vector2(p.X+5*s,cy);
         if(expanded is {} open)
@@ -93,7 +94,7 @@ public static class WorkspaceControls
         bool clicked = ImGui.InvisibleButton(id,size);
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(p,p+size, selected ? 0xb4474530u : ImGui.IsItemHovered() ? 0xba514941u : 0x80352d27u,5*s);
-        dl.AddRect(p,p+size,selected ? Accent : Border,5*s);
+        dl.AddRect(p,p+size,selected ? SelectionAccent : Border,5*s);
         var a=p+new Vector2(6*s); var b=a+new Vector2(40*s);
         if (icon.HasValue) icon.Value.Paint(a,b);
         if (missing) dl.AddRect(a,b,Missing,4*s);
@@ -105,8 +106,8 @@ public static class WorkspaceControls
         if(selected)
         {
             var check=p+new Vector2(size.X-18*s,size.Y*.52f);
-            dl.AddLine(check-new Vector2(5,1)*s,check+new Vector2(-1,3)*s,Accent,2*s);
-            dl.AddLine(check+new Vector2(-1,3)*s,check+new Vector2(6,-5)*s,Accent,2*s);
+            dl.AddLine(check-new Vector2(5,1)*s,check+new Vector2(-1,3)*s,SelectionAccent,2*s);
+            dl.AddLine(check+new Vector2(-1,3)*s,check+new Vector2(6,-5)*s,SelectionAccent,2*s);
         }
         return clicked;
     }
@@ -129,7 +130,7 @@ public static class WorkspaceControls
                     center+new Vector2(MathF.Cos(b),MathF.Sin(b))*radius,ImGui.GetColorU32(new Vector4(r,g,blue,1)));
             }
         }
-        dl.AddRect(p,p+size,selected?Accent:ImGui.IsItemHovered()?0xffede8e2u:Border,radius,ImDrawFlags.None,selected?2:1);
+        dl.AddRect(p,p+size,selected?SelectionAccent:ImGui.IsItemHovered()?0xffede8e2u:Border,radius,ImDrawFlags.None,selected?2:1);
         if(round && selected)dl.AddCircle(p+size/2,radius-3*Scale,0xc025211du,32,2*Scale);
         if(selected && !round)
         {
@@ -228,7 +229,7 @@ public static class WorkspaceControls
         bool clicked=ImGui.InvisibleButton(id,size);
         if(image.HasValue) image.Value.Paint(p+Vector2.One,p+size-Vector2.One);
         else ImGui.GetWindowDrawList().AddText(p+new Vector2(5*Scale),0xffeee5df,label);
-        ImGui.GetWindowDrawList().AddRect(p,p+size,selected?Accent:Border,4,ImDrawFlags.None,selected?2:1);
+        ImGui.GetWindowDrawList().AddRect(p,p+size,selected?SelectionAccent:Border,4,ImDrawFlags.None,selected?2:1);
         if(ImGui.IsItemHovered()) ImGui.SetTooltip(label);
         return clicked;
     }

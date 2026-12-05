@@ -44,6 +44,7 @@ public sealed class WindowShell
     }
 
     public Func<Vector2,Vector3>? BackdropSampler { get; set; }
+    public bool UseWorkspaceStyle {get;set;}
     public bool EdgeToEdgeBody { get; set; }
     public Action? HeaderContent { get; set; }
     public float HeaderContentMinimumWidth { get; set; } = 720;
@@ -113,6 +114,7 @@ public sealed class WindowShell
         ImGui.PushStyleColor(ImGuiCol.Border,new Vector4(.72f,.77f,.85f,.24f));
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered,new Vector4(.16f,.34f,.35f,.85f));
         ImGui.PushStyleColor(ImGuiCol.ButtonActive,new Vector4(.14f,.44f,.42f,1));
+        if(UseWorkspaceStyle)WorkspacePanels.PushStyle();
         try
         {
             mark(p+new Vector2(15,10)*scale,26*scale);
@@ -216,6 +218,6 @@ public sealed class WindowShell
                 ImGui.SetCursorScreenPos(start+new Vector2(36,2)*scale);ImGui.AlignTextToFramePadding();footer();
             }
         }
-        finally { ImGui.PopStyleColor(6); ImGui.PopStyleVar(3); }
+        finally { if(UseWorkspaceStyle)WorkspacePanels.PopStyle(); ImGui.PopStyleColor(6); ImGui.PopStyleVar(3); }
     }
 }

@@ -13,6 +13,13 @@ internal sealed class WardrobeFixture:IWardrobe
     public WardrobeLayout Layout=null!;
     public bool AppearanceMode {get;set;}
     public string AppearanceSummary=>"Miqo'te - Female";
+    public IEnumerable<(string Key,string Name,byte Value)> CharacterFields=>[
+        ("Race","Race",4),("Clan","Clan",7),("Gender","Gender",1),("Height","Height",50),
+        ("Face","Face",1),("Hairstyle","Hairstyle",1),("HairColor","Hair colour",0),
+        ("Highlights","Hair highlights",0),("HighlightsColor","Highlight colour",0),
+        ("FacePaint","Face paint",0),("FacePaintColor","Face paint colour",1),
+        ("FacePaintReversed","Mirror face paint",0),("Lipstick","Lip colour enabled",128),("LipColor","Lip colour",0)];
+    public bool CanExport=>true;
     public string AppearanceContext=>"Arkh - Miqo'te";
     public string AetherformStatus=>"Existing fit available. Settings supplied by Aetherform.";
     public IEnumerable<WardrobeSetting> AppearanceSettings(bool shape)=>shape
@@ -169,6 +176,11 @@ internal sealed class WardrobeFixture:IWardrobe
     public void SetItem(string key,uint id)=>Change(key,s=>s with{Item=id==0?new(0,"Empty",0,0):Catalog(key).First(i=>i.Id==id),First=id==0?(byte)0:s.First,Second=id==0?(byte)0:s.Second,Apply=true});
     public void SetDye(string key,int channel,byte id)=>Change(key,s=>channel==0?s with{First=id}:s with{Second=id});
     public void SetApply(string key,bool apply)=>Change(key,s=>s with{Apply=apply});
+    public void AddPairedWeapons(){
+        rows.InsertRange(1,[new("MainHand/PLD","Main hand",new(201,"Alternate sword",1,1,"PLD"),0,0,true),
+            new("OffHand/PLD","Off hand - PLD",new(202,"Paired shield",1,1,"PLD"),0,0,true),
+            new("MainHand/RDM","Main hand",new(203,"Alternate rapier",1,1,"RDM"),0,0,true)]);
+    }
     public void MainHand(string? remove){if(remove!=null)rows.RemoveAll(x=>x.Key==remove);else rows.Insert(1,new("MainHand/"+Guid.NewGuid(),"Main hand",new(0,"Empty",0,0),0,0,false));}
     public IEnumerable<WardrobeStyle> Styles(string key)=>Enumerable.Range(0,12).Select(i=>new WardrobeStyle((byte)i,$"{(key=="Hairstyle"?"Hairstyle":"Pattern")} {i+1}",(uint)((key=="Hairstyle"?60:80)+i)));
     public bool SupportsLipColor=>true;
@@ -196,7 +208,7 @@ internal sealed class WardrobeFixture:IWardrobe
     public IEnumerable<(string Key,string Name)> RuleOptions(string type)=>type switch
     {
         "Job"=>[("any","Any job"),("job:21","Warrior"),("job:23","Bard"),("role:0","Tanks")],"Region"=>[("region:22","La Noscea")],
-        "City or zone"=>[("city:500","Limsa Lominsa")],_=>[("any","Anywhere")]
+        "City or zone" or "Hub"=>[("city:500","Limsa Lominsa")],_=>[("any","Anywhere")]
     };
     public ISet<byte> FavoriteDyes{get;}=new HashSet<byte>{5,11,14,21,32};
     public void ToggleFavorite(byte id){if(!FavoriteDyes.Remove(id))FavoriteDyes.Add(id);}
