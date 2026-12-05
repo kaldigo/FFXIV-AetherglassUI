@@ -25,7 +25,7 @@ public static partial class WorkspacePanels
         float s=LayoutScale;styleDepth++;
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding,6*s);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize,1*s);
-        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding,new Vector2(10,7)*s);
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding,new Vector2(8,4)*s);
         ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding,8*s);
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize,6*s);
         ImGui.PushStyleColor(ImGuiCol.Border,new Vector4(90/255f,105/255f,115/255f,.60f));
@@ -118,7 +118,7 @@ public static partial class WorkspacePanels
     }
 
     /// <summary>Flat form row. An optional apply control precedes the label, never the field.</summary>
-    public static void Row(string id,string label,Action drawField,Action? apply=null,float labelFraction=.30f,float fieldWidth=0,bool right=false,float height=38)
+    public static void Row(string id,string label,Action drawField,Action? apply=null,float labelFraction=.30f,float fieldWidth=0,bool right=false,float height=30)
     {
         float s=WorkspaceControls.Scale;ImGui.PushID(id);
         if(ImGui.BeginTable("row",2,ImGuiTableFlags.SizingFixedFit))
@@ -147,11 +147,11 @@ public static partial class WorkspacePanels
     {
         float s=WorkspaceControls.Scale;var start=ImGui.GetCursorScreenPos();float width=ImGui.GetContentRegionAvail().X;
         ImGui.PushID(id);ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize,0);ImGui.PushStyleColor(ImGuiCol.Button,Vector4.Zero);
-        float part=Math.Min(width/labels.Count,130*s),height=42*s;
+        float part=Math.Min(width/labels.Count,130*s),height=30*s;
         for(int i=0;i<labels.Count;i++){
             if(i>0)ImGui.SameLine(0,0);
             if(ImGui.Button("##tab-"+i,new Vector2(part,height)))selected=labels[i];
-            var min=ImGui.GetItemRectMin();var text=ImGui.CalcTextSize(labels[i]);float font=17*s,ratio=font/ImGui.GetFontSize();
+            var min=ImGui.GetItemRectMin();var text=ImGui.CalcTextSize(labels[i]);float font=16*s,ratio=font/ImGui.GetFontSize();
             ImGui.GetWindowDrawList().AddText(ImGui.GetFont(),font,min+new Vector2((part-text.X*ratio)/2,(height-text.Y*ratio)/2),labels[i]==selected?0xfff4f3ed:0xffd2ccc5,labels[i]);
             if(labels[i]==selected)ImGui.GetWindowDrawList().AddLine(min+new Vector2(0,height-1*s),min+new Vector2(part,height-1*s),Accent,3*s);
         }
@@ -162,7 +162,7 @@ public static partial class WorkspacePanels
     public static bool Disclosure(string id,string label,string detail="")
     {
         float s=WorkspaceControls.Scale;var p=ImGui.GetCursorScreenPos();float width=ImGui.GetContentRegionAvail().X;
-        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding,new Vector2(10,8)*s);
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding,new Vector2(8,5)*s);
         ImGui.PushStyleColor(ImGuiCol.Text,Vector4.Zero);
         bool open=ImGui.TreeNodeEx("###"+id,ImGuiTreeNodeFlags.NoTreePushOnOpen|ImGuiTreeNodeFlags.SpanAvailWidth|ImGuiTreeNodeFlags.FramePadding);
         ImGui.PopStyleColor();ImGui.PopStyleVar();var dl=ImGui.GetWindowDrawList();

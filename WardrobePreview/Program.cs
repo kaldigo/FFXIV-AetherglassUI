@@ -28,7 +28,7 @@ internal sealed class RenderForm(string? scene,string? output):Form
         base.OnLoad(e); Text="AetherglassUI · Aetherloom";ClientSize=new(int.TryParse(Environment.GetEnvironmentVariable("WARDROBE_PREVIEW_WIDTH"),out var width)?width:1250,int.TryParse(Environment.GetEnvironmentVariable("WARDROBE_PREVIEW_HEIGHT"),out var height)?height:760);
         SetStyle(ControlStyles.UserPaint|ControlStyles.Opaque|ControlStyles.AllPaintingInWmPaint,true);
         ImGui.CreateContext();var io=ImGui.GetIO();io.IniFilename=null;
-        io.Fonts.AddFontFromFileTTF(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts),"segoeui.ttf"),16);
+        io.Fonts.AddFontFromFileTTF(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts),"segoeui.ttf"),int.TryParse(Environment.GetEnvironmentVariable("WARDROBE_PREVIEW_FONT_SIZE"),out var fontSize)?fontSize:16);
         surface=new GlSurface(Handle);
         fixture=new WardrobeFixture(LoadReference);
         if(scene=="scroll-library")fixture.FillLibrary();
@@ -151,10 +151,15 @@ internal sealed class RenderForm(string? scene,string? output):Form
         }
         ImGui.NewFrame();ImGui.SetNextWindowPos(Vector2.Zero);ImGui.SetNextWindowSize(io.DisplaySize);
         WindowShell.PushHostStyle();ImGui.Begin("Aetherloom",WindowShell.HostFlags|ImGuiWindowFlags.NoResize|ImGuiWindowFlags.NoMove);WindowShell.PopHostStyle();
-        if(frame is 1 or 2)layout.Show(scene switch{"copy-plate-appearance"=>"Appearance","copy-plate-details"=>"Details","copy-plate-assignments"=>"Assignments","copy-plate-accessories"=>"Accessories","preset-favourite"=>"Body detail","gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","view-base-picker" or "outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","view-body-hair" or "appearance-mode" or "appearance-colour"=>"Body detail","appearance-character"=>"Character","appearance-shape"=>"Body shape","appearance-assignments"=>"Assignments","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
+        if(frame is 1 or 2)layout.Show(scene switch{"copy-plate-appearance" or "ui-scale"=>"Appearance","copy-plate-details"=>"Details","copy-plate-assignments"=>"Assignments","copy-plate-accessories"=>"Accessories","preset-favourite"=>"Body detail","gender-select" or "job-select" or "designed-for" or "intended-for" or "details" or "filters" or "tags" or "filter-clear" or "tag-select"=>"Details","view-base-picker" or "outfit-details" or "hair" or "paint" or "colors" or "lip-color" or "appearance"=>"Appearance","view-body-hair" or "appearance-mode" or "appearance-colour"=>"Body detail","appearance-character"=>"Character","appearance-shape"=>"Body shape","appearance-assignments"=>"Assignments","accessories" or "earrings" or "clear-accessory"=>"Accessories","rule-conflict" or "rule-cancel" or "rule-move" or "rule-switch" or "rule-tab" or "rule-add" or "assignments" or "jobs" or "zones"=>"Assignments",_=>"Gear"},
             scene switch{"gender-select" or "designed-for"=>WardrobeMetadata.Gender,"job-select" or "intended-for"=>WardrobeMetadata.Intended,"import"=>"import","new-design"=>"new-design","new-folder"=>"new-folder","view-design-menu" or "view-folder-menu" or "view-rename-design" or "view-delete-design" or "view-rename-folder" or "view-delete-folder"=>"library-menu","tags" or "tag-select"=>"tag-Style","filters" or "filter-clear" or "weapon-filter"=>"filters","jobs"=>"Jobs","zones"=>"Zones","dye" or "dye-neutral"=>"Body-dye0","colors"=>"HairColor","lip-color"=>"LipColor","view-mainhands"=>"MainHand","items" or "scroll-gear" or "clear-gear"=>"Body","earrings" or "clear-accessory"=>"Ears","hair"=>"Hairstyle","paint"=>"FacePaint",_=>null});
+        float normalFontHeight=ImGui.GetTextLineHeight();
         layout.Draw(()=>BeginInvoke(Close));ImGui.End();ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
         if(++frame==(scene=="scroll-gear"?18:scene=="scroll-library"?17:scene is "global-mode" or "rule-conflict" or "rule-move" or "rule-cancel"?12:scene is "view-base-picker" or "view-body-hair" or "appearance-colour" or "design-clone" or "folder-drag" or "clear-gear" or "clear-accessory" or "weapon-filter" or "gender-select" or "job-select"?9:6) && output!=null){
+            var rootFont=layout.UiFontHeights["Root"];
+            if(Math.Abs(rootFont-normalFontHeight)>.1f)throw new InvalidOperationException($"Workspace changed the normal font: {rootFont}, expected {normalFontHeight}");
+            foreach(var observed in layout.UiFontHeights)if(Math.Abs(observed.Value-rootFont)>.1f)throw new InvalidOperationException($"Unexpected UI magnification: {observed.Key}={observed.Value}, normal={rootFont}");
+            if(scene is "ui-scale" or "browser-scale")File.WriteAllText(output+".metrics.json",System.Text.Json.JsonSerializer.Serialize(new{font=rootFont,panels=layout.UiFontHeights,width=ClientSize.Width,height=ClientSize.Height}));
             if(scene?.StartsWith("copy-plate-")==true && fixture!.PlateCopies!=1)throw new InvalidOperationException("Copy to glamour plate was not reachable from "+scene);
             if(scene=="preset-favourite" && !fixture!.IsFavourite(fixture.Selected))throw new InvalidOperationException("Appearance preset favourite action was not reachable.");
             if(scene=="gear-browser" && !layout.BrowserFitsViewport)throw new InvalidOperationException("Expanded browser extends beyond the viewport.");
@@ -227,7 +232,7 @@ namespace Aetherloom
                 libraryAction=scene.Contains("rename")?LibraryAction.Rename:scene.Contains("delete")?LibraryAction.Delete:LibraryAction.Menu;
             }
 
-            if(scene is "gear-browser" or "browser-cancel" or "browser-switch")OpenGearBrowser(wardrobe.Slots(false).First(s=>s.Key=="Body"));
+            if(scene is "gear-browser" or "browser-scale" or "browser-cancel" or "browser-switch")OpenGearBrowser(wardrobe.Slots(false).First(s=>s.Key=="Body"));
             if(scene is "assignments" or "jobs" or "zones"){locationType="Hub";rulePlace="city:500";ruleJob="job:21";}
             if(scene is "rule-conflict" or "rule-move" or "rule-cancel" or "rule-switch" or "rule-tab" or "rule-add"){locationType="Region";rulePlace="region:22";ruleJob="job:21";}
             if(scene=="rule-add")ruleJob="job:23";

@@ -81,7 +81,7 @@ public static partial class WorkspacePanels
         if(ImGui.BeginTable("paint",full?4:3,ImGuiTableFlags.SizingFixedFit)){
             ImGui.TableSetupColumn("label",ImGuiTableColumnFlags.WidthFixed,width*(full?.32f:.49f));ImGui.TableSetupColumn("paint",ImGuiTableColumnFlags.WidthFixed,full?width*.23f:46*s);
             if(full)ImGui.TableSetupColumn("caption",ImGuiTableColumnFlags.WidthStretch);ImGui.TableSetupColumn("colours",ImGuiTableColumnFlags.WidthFixed,76*s);
-            ImGui.TableNextRow(ImGuiTableRowFlags.None,38*s);ImGui.TableNextColumn();ImGui.AlignTextToFramePadding();apply();ImGui.SameLine();ImGui.TextUnformatted(label);ImGui.TableNextColumn();paint();
+            ImGui.TableNextRow(ImGuiTableRowFlags.None,30*s);ImGui.TableNextColumn();ImGui.AlignTextToFramePadding();apply();ImGui.SameLine();ImGui.TextUnformatted(label);ImGui.TableNextColumn();paint();
             if(full){ImGui.TableNextColumn();ImGui.AlignTextToFramePadding();ImGui.TextUnformatted(colourLabel);}ImGui.TableNextColumn();colours();ImGui.EndTable();
         }ImGui.PopID();
     }
