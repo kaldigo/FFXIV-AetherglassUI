@@ -41,25 +41,9 @@ public static partial class WorkspacePanels
         bool hasIcon=icon.HasValue||glyph.Length>0;
         float s=WorkspaceControls.Scale;float font=14*s;var t=ImGui.CalcTextSize(text)*font/ImGui.GetFontSize();var p=ImGui.GetCursorScreenPos();var size=new Vector2(t.X+(hasIcon?40:24)*s,height*s);if(maxWidth>0)size.X=Math.Min(size.X,maxWidth);var dl=ImGui.GetWindowDrawList();
         dl.AddRectFilled(p,p+size,accent?0x302f5531u:0x304a3c35u,6*s);dl.AddRect(p,p+size,accent?0xaaaec55cu:0x807b6e5eu,6*s);
-        if(icon is {} picture)picture.Paint(p+new Vector2(6*s,(size.Y-22*s)/2),p+new Vector2(28*s,(size.Y+22*s)/2));
+        if(icon is {} picture)picture.Paint(p+new Vector2(7*s,(size.Y-18*s)/2),p+new Vector2(25*s,(size.Y+18*s)/2),accent?Accent:0xffffffff);
         else if(glyph.Length>0)Glyph(dl,p+new Vector2(16*s,size.Y/2),18*s,glyph,accent?Accent:0xffe4dcd4);
         dl.PushClipRect(p,p+size-new Vector2(6*s,0),true);dl.AddText(ImGui.GetFont(),font,p+new Vector2((hasIcon?30:12)*s,(size.Y-t.Y)/2),0xffeee6de,text);dl.PopClipRect();ImGui.Dummy(size);if(ImGui.IsItemHovered()&&t.X+(hasIcon?40:24)*s>size.X)ImGui.SetTooltip(text);
-    }
-    /// <summary>A compact read-only badge containing related icon/label pairs.</summary>
-    public static void IconLabelBadge(IReadOnlyList<(string Text,Picture? Icon)> parts,float maxWidth=0)
-    {
-        if(parts.Count==0)return;
-        float s=WorkspaceControls.Scale,font=14*s;var p=ImGui.GetCursorScreenPos();
-        float width=16*s+parts.Sum(part=>ImGui.CalcTextSize(part.Text).X*font/ImGui.GetFontSize()+(part.Icon.HasValue?24*s:0))+Math.Max(0,parts.Count-1)*18*s;
-        if(maxWidth>0)width=Math.Min(width,maxWidth);var size=new Vector2(width,26*s);var dl=ImGui.GetWindowDrawList();
-        dl.AddRectFilled(p,p+size,0x302f5531,6*s);dl.AddRect(p,p+size,0xaaaec55c,6*s);dl.PushClipRect(p,p+size-new Vector2(5*s,0),true);
-        float x=p.X+8*s;
-        for(int i=0;i<parts.Count;i++){
-            if(i>0){dl.AddText(ImGui.GetFont(),font,new(x,p.Y+(size.Y-font)/2),0xffaaa99f,"/");x+=18*s;}
-            var part=parts[i];if(part.Icon is {} icon){icon.Paint(new(x,p.Y+4*s),new(x+18*s,p.Y+22*s));x+=24*s;}
-            dl.AddText(ImGui.GetFont(),font,new(x,p.Y+(size.Y-font)/2),0xffeee6de,part.Text);x+=ImGui.CalcTextSize(part.Text).X*font/ImGui.GetFontSize();
-        }
-        dl.PopClipRect();ImGui.Dummy(size);if(ImGui.IsItemHovered())ImGui.SetTooltip(string.Join(" / ",parts.Select(part=>part.Text)));
     }
     public static bool Search(string id,string hint,ref string value,int max)
     {

@@ -7,8 +7,8 @@ public readonly record struct Pane(string Id, float Weight, Action Draw, bool Fi
 public readonly record struct Picture(ImTextureID Texture, Vector2 Uv0, Vector2 Uv1)
 {
     public Picture(ImTextureID texture) : this(texture, Vector2.Zero, Vector2.One) { }
-    public void Paint(Vector2 min, Vector2 max) =>
-        ImGui.GetWindowDrawList().AddImage(Texture, min, max, Uv0, Uv1);
+    public void Paint(Vector2 min, Vector2 max,uint tint=0xffffffff) =>
+        ImGui.GetWindowDrawList().AddImage(Texture, min, max, Uv0, Uv1,tint);
 }
 
 public static class WorkspaceControls

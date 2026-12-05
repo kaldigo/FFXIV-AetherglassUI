@@ -68,7 +68,7 @@ internal sealed class WardrobeFixture:IWardrobe
     public WardrobeFixture(Func<string,ImTextureID> load)
     {
         HeaderMark=load("mark");
-        foreach(var job in new[]{"BRD","PLD","RDM"})jobIcons[job]=new Picture(load("job-"+job));
+        foreach(var (job,id) in new[]{("BRD",23),("PLD",19),("RDM",35)})jobIcons[job]=new Picture(load($"job-{id:000}"));
         var gear=load("gear");var look=load("appearance");var acc=load("accessories");
         Picture Cut(ImTextureID t,float x,float y,float w,float h)=>new(t,new(x/1585,y/992),new((x+w)/1585,(y+h)/992));
         art[100]=new Picture(load("character-cutout"));art[101]=Cut(look,960,58,620,849); art[102]=Cut(acc,1020,60,560,840);
