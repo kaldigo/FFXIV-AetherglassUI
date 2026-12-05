@@ -4,4 +4,5 @@
     <ProjectReference Include="../Library/AetherglassUI.csproj" />
     <Reference Update="Dalamud.Bindings.ImGui;HexaGen.Runtime" Private="true" />
   </ItemGroup>
+  <ItemGroup><Compile Remove="WorkspaceScopes/**/*.cs" /></ItemGroup>
 </Project>
