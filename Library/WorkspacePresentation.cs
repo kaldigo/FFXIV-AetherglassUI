@@ -10,6 +10,9 @@ public static partial class WorkspacePanels
         float s=size/20;void L(float x,float y,float a,float b)=>dl.AddLine(c+new Vector2(x,y)*s,c+new Vector2(a,b)*s,ink,1.3f*s);
         switch(kind){
             case "plus":L(-7,0,7,0);L(0,-7,0,7);break;
+            case "arrow-up":L(0,8,0,-8);L(-5,-3,0,-8);L(0,-8,5,-3);break;
+            case "arrow-down":L(0,-8,0,8);L(-5,3,0,8);L(0,8,5,3);break;
+            case "trash":L(-8,-5,8,-5);L(-3,-5,-3,-8);L(-3,-8,3,-8);L(3,-8,3,-5);L(-6,-5,-5,8);L(-5,8,5,8);L(5,8,6,-5);L(-2,-2,-2,5);L(2,-2,2,5);break;
             case "folder":L(-9,-6,-3,-6);L(-3,-6,0,-3);L(0,-3,9,-3);L(9,-3,9,7);L(9,7,-9,7);L(-9,7,-9,-6);break;
             case "import":L(0,-9,0,3);L(-4,-1,0,3);L(0,3,4,-1);L(-8,1,-8,8);L(-8,8,8,8);L(8,8,8,1);break;
             case "search":case "zoom-in":case "zoom-out":dl.AddCircle(c-new Vector2(2)*s,6*s,ink,24,1.3f*s);L(3,3,9,9);if(kind!="search")L(-5,-2,1,-2);if(kind=="zoom-in")L(-2,-5,-2,1);break;

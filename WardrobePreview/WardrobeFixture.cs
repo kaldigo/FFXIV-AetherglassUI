@@ -5,6 +5,16 @@ using Dalamud.Bindings.ImGui;
 
 internal sealed class WardrobeFixture:IWardrobe
 {
+    public string OverlayScene {get;set;}="";
+    public bool OverlayListSupported=>true;
+    public bool OverlaysInherited=>OverlayScene=="overlays-inherited";
+    public string OverlayStatus=>"";
+    public IEnumerable<WardrobeOverlayDefinition> OverlayDefinitions=>[
+        new("clan-marks","Clan marks",["Hair","Highlights","Sun Light","Sun Dark","Moon Two-tone","Moon Muted","Moon Light","Custom"],["Primary","Secondary"],["#A56D78","#3C273E"],true,"Juliet / Juliext (JxT)"),
+        new("jxt-rosebud","Rosebud",["Original","Custom"],["Primary","Secondary","Accent","Detail"],["#A56D78","#272436","#788C6D","#E6CBBB"],true,"Juliet / Juliext (JxT)"),
+        new("jxt-yucca","Yucca Clanmarks",["White","Black","Sun A","Moon A","Sun B","Moon B","Custom"],["Primary","Secondary","Accent","Detail"],["#FFFFFF","#000000","#ABCDEF","#123456"],true,"Juliet / Juliext (JxT)"),
+        new("jxt-long","Lóng Tattoo",["Original","Custom"],["Primary","Secondary"],["#000000","#FFFFFF"],true,"Juliet / Juliext (JxT)")];
+    public IEnumerable<WardrobeOverlayRow> OverlayRows=>OverlayScene=="overlays-empty"?[]:[new("clan-marks",true,"Moon Two-tone",["#A56D78","#3C273E"]),new("jxt-rosebud",true,"Custom",["#A56D78","#272436","#788C6D","#E6CBBB"])];
     private readonly Dictionary<uint,Picture> art=[];
     private readonly List<WardrobeSlot> rows=[];
     private readonly List<(Guid Id,string Name,string[] Tags)> outfitDesigns=[],appearanceDesigns=[];
